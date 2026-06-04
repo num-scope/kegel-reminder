@@ -8,6 +8,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/utils"
 )
 
+// GetAnalytics 汇总概览页需要的授权规模、趋势、密钥使用和到期提醒
 func GetAnalytics(ctx context.Context) (*dto.AnalyticsResponse, error) {
 	now := utils.NowUnix()
 	summary, err := dao.AnalyticsSummary(ctx, now, utils.MonthStartUnix())

@@ -13,6 +13,7 @@ type Paths struct {
 	FrontendDist       string `json:"frontendDist"`
 }
 
+// ResolvePaths 根据仓库根目录推导数据库、密钥和前端产物路径
 func ResolvePaths(root string) Paths {
 	licenseDir := filepath.Join(root, ".license")
 	return Paths{

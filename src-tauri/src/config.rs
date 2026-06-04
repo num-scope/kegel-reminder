@@ -69,6 +69,7 @@ impl AppConfig {
     pub const HOLD_MIN_SECS: u32 = 30;
     pub const HOLD_MAX_SECS: u32 = 300;
 
+    /// 清洗用户配置，确保写入磁盘前始终落在业务允许范围内
     pub fn sanitize(mut self) -> Self {
         self.interval_secs = self
             .interval_secs
@@ -94,6 +95,7 @@ impl AppConfig {
         self
     }
 
+    /// 返回距离下一个工作时段开始的秒数，当前可提醒时返回 None
     pub fn seconds_until_working_window(&self) -> Option<u64> {
         if !self.working_hours_enabled {
             return None;
@@ -130,6 +132,7 @@ impl AppConfig {
     }
 }
 
+/// 将 chrono 的周序号转换为配置数组使用的周一开头索引
 fn weekday_index(weekday: Weekday) -> usize {
     match weekday {
         Weekday::Mon => 0,
@@ -149,6 +152,7 @@ pub struct ConfigStore {
 }
 
 impl ConfigStore {
+    /// 从配置文件加载设置，文件不存在时使用默认配置
     pub fn load_or_default(path: PathBuf) -> Result<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).context("创建配置目录失败")?;
@@ -167,10 +171,12 @@ impl ConfigStore {
         })
     }
 
+    /// 返回当前配置快照，避免调用方持有锁
     pub fn get(&self) -> AppConfig {
         self.state.read().clone()
     }
 
+    /// 用完整配置替换当前配置，并持久化到磁盘
     pub fn replace(&self, next: AppConfig) -> Result<AppConfig> {
         let next = next.sanitize();
         *self.state.write() = next.clone();
@@ -178,6 +184,7 @@ impl ConfigStore {
         Ok(next)
     }
 
+    /// 在锁内修改局部字段，随后统一清洗和持久化
     pub fn mutate<F: FnOnce(&mut AppConfig)>(&self, f: F) -> Result<AppConfig> {
         let mut g = self.state.write();
         f(&mut g);
@@ -188,6 +195,7 @@ impl ConfigStore {
         Ok(snap)
     }
 
+    /// 将配置写入用户配置目录
     fn persist(&self, cfg: &AppConfig) -> Result<()> {
         let raw = serde_json::to_string_pretty(cfg)?;
         std::fs::write(&self.path, raw).context("写入配置失败")?;

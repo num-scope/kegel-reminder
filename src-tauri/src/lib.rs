@@ -22,11 +22,13 @@ pub struct AppState {
 }
 
 #[tauri::command]
+/// 返回桌面端当前配置
 fn get_config(state: State<'_, AppState>) -> AppConfig {
     state.cfg.get()
 }
 
 #[tauri::command]
+/// 保存配置，刷新调度器，并广播给前端
 fn set_config(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -42,6 +44,7 @@ fn set_config(
 }
 
 #[tauri::command]
+/// 手动触发一次提醒，授权不可用时直接拒绝
 fn trigger_now(state: State<'_, AppState>) -> Result<(), String> {
     if !state.license.is_entitled() {
         return Err("试用已结束，请购买授权后继续使用".into());
@@ -51,6 +54,7 @@ fn trigger_now(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+/// 切换暂停状态并让调度器重新计算下一次提醒
 fn set_paused(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -66,17 +70,20 @@ fn set_paused(
 }
 
 #[tauri::command]
+/// 返回下一次提醒倒计时，禁用态用 u64::MAX 作为前端哨兵值
 fn get_next_fire_secs(state: State<'_, AppState>) -> u64 {
     let disabled = state.cfg.get().paused || !state.license.is_entitled();
     state.scheduler.next_fire_secs(disabled).unwrap_or(u64::MAX)
 }
 
 #[tauri::command]
+/// 返回试用和授权状态
 fn get_license_status(state: State<'_, AppState>) -> LicenseStatus {
     state.license.status()
 }
 
 #[tauri::command]
+/// 激活授权并刷新提醒调度
 fn activate_license(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -89,6 +96,7 @@ fn activate_license(
 }
 
 #[tauri::command]
+/// 移除本地授权并刷新提醒调度
 fn deactivate_license(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -100,6 +108,7 @@ fn deactivate_license(
 }
 
 #[tauri::command]
+/// 同步系统开机启动状态
 fn set_autostart(app: tauri::AppHandle, enable: bool) -> Result<(), String> {
     let mgr = app.autolaunch();
     if enable {
@@ -111,21 +120,25 @@ fn set_autostart(app: tauri::AppHandle, enable: bool) -> Result<(), String> {
 }
 
 #[tauri::command]
+/// 覆盖窗口倒计时结束后由前端调用，后端统一关闭所有窗口
 fn overlay_finished(app: tauri::AppHandle, state: State<'_, AppState>) {
     state.overlay.close_all(&app);
 }
 
 #[tauri::command]
+/// 返回当前覆盖窗口 payload，避免前端错过事件后黑屏
 fn get_current_overlay_payload(state: State<'_, AppState>) -> Option<overlay::OverlayPayload> {
     state.overlay.current_payload()
 }
 
 #[tauri::command]
+/// 枚举运行中进程，供白名单配置使用
 fn list_processes() -> Vec<String> {
     process::list_running_processes()
 }
 
 #[tauri::command]
+/// 读取本地图片为 data URI，让覆盖窗口可以安全展示用户背景图
 fn load_image_data_uri(path: String) -> Result<String, String> {
     use base64::Engine;
     let bytes = std::fs::read(&path).map_err(|e| format!("读取图片失败：{e}"))?;
@@ -147,6 +160,7 @@ fn load_image_data_uri(path: String) -> Result<String, String> {
     Ok(format!("data:{mime};base64,{b64}"))
 }
 
+/// 启动 Tauri 应用并注册插件、命令、托盘、调度器和窗口事件
 pub fn run() {
     let autostart_plugin =
         tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"]));

@@ -15,6 +15,7 @@ import { Textarea } from "../components/ui/textarea";
 import { api } from "../lib/api";
 import type { GenerateResult, IssueForm, KeyFile } from "../lib/types";
 
+/** 签发授权页面，收集客户信息并生成可发放的 License Key */
 export function IssueLicense(props: {
   defaults: { licenseId: string; keyId: string };
   keyFiles: KeyFile[];
@@ -32,6 +33,7 @@ export function IssueLicense(props: {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  /** 更新单个表单字段，保持字段类型和 IssueForm 一致 */
   const update = <K extends keyof IssueForm>(key: K, value: IssueForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -47,6 +49,7 @@ export function IssueLicense(props: {
 
   const selectedKey = props.keyFiles.find((item) => item.keyId === selectedKeyId);
 
+  /** 调用后端签发授权，成功后刷新统计和下一份授权编号 */
   const issue = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
@@ -70,6 +73,7 @@ export function IssueLicense(props: {
     }
   };
 
+  /** 复制生成结果，避免用户手动选中长文本 */
   const copyLicenseKey = async () => {
     if (!licenseKey) return;
     await navigator.clipboard.writeText(licenseKey);

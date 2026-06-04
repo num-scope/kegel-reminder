@@ -9,6 +9,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/model"
 )
 
+// ListRecentRecords 返回最近授权记录，用于启动数据和概览卡片
 func ListRecentRecords(ctx context.Context, query string, limit int) ([]dto.RecordResponse, error) {
 	items, err := dao.ListLicenseRecords(ctx, query, limit)
 	if err != nil {
@@ -17,6 +18,7 @@ func ListRecentRecords(ctx context.Context, query string, limit int) ([]dto.Reco
 	return toRecordResponses(items), nil
 }
 
+// ListRecords 按搜索条件分页返回授权记录，并限制最大 pageSize
 func ListRecords(ctx context.Context, req dto.RecordQuery) (*dto.RecordsResponse, error) {
 	page := req.Page
 	if page <= 0 {
@@ -46,6 +48,7 @@ func ListRecords(ctx context.Context, req dto.RecordQuery) (*dto.RecordsResponse
 	}, nil
 }
 
+// toRecordResponse 将数据库模型转换为前端响应结构
 func toRecordResponse(item model.LicenseRecord) dto.RecordResponse {
 	return dto.RecordResponse{
 		ID:          item.ID,
@@ -62,6 +65,7 @@ func toRecordResponse(item model.LicenseRecord) dto.RecordResponse {
 	}
 }
 
+// toRecordResponses 批量转换授权记录响应
 func toRecordResponses(items []model.LicenseRecord) []dto.RecordResponse {
 	list := make([]dto.RecordResponse, 0, len(items))
 	for _, item := range items {

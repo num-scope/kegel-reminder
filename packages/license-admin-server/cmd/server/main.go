@@ -13,6 +13,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/service"
 )
 
+// main 启动授权后台 API，初始化配置、数据库、迁移和默认密钥
 func main() {
 	cfg, err := config.Load()
 	if err != nil {

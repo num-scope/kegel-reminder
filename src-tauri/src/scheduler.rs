@@ -28,12 +28,15 @@ struct State {
 }
 
 impl SchedulerHandle {
+    /// 请求调度器立即触发一轮提醒
     pub fn trigger_now(&self) {
         let _ = self.tx.send(Cmd::TriggerNow);
     }
+    /// 配置或授权状态变化后重新计算下一次提醒时间
     pub fn reload(&self) {
         let _ = self.tx.send(Cmd::Reload);
     }
+    /// 应用退出时停止调度循环
     pub fn shutdown(&self) {
         let _ = self.tx.send(Cmd::Shutdown);
     }
@@ -125,6 +128,7 @@ pub fn spawn(
     handle
 }
 
+/// 执行一次提醒，包含工作时段、白名单和覆盖窗口打开逻辑
 async fn fire(
     app: &AppHandle,
     cfg_store: &ConfigStore,
@@ -159,6 +163,7 @@ async fn fire(
         ));
 }
 
+/// 根据工作时段修正下一次触发延迟，避免非工作时段显示超长倒计时
 fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> u64 {
     cfg.seconds_until_working_window()
         .map(|wait| wait.min(base_delay_secs))

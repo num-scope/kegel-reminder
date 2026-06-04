@@ -11,6 +11,7 @@ import (
 	"kegel-reminder/license-admin-server/pkg/response"
 )
 
+// ListAdminUsers 返回可登录授权后台的用户列表
 func ListAdminUsers(c *gin.Context) {
 	data, err := service.ListAdminUsers(c.Request.Context())
 	if err != nil {
@@ -20,6 +21,7 @@ func ListAdminUsers(c *gin.Context) {
 	response.Success(c, data)
 }
 
+// CreateAdminUser 创建后台用户
 func CreateAdminUser(c *gin.Context) {
 	var req dto.CreateAdminUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -34,6 +36,7 @@ func CreateAdminUser(c *gin.Context) {
 	response.Success(c, data)
 }
 
+// UpdateAdminUser 更新后台用户资料或启停状态
 func UpdateAdminUser(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
@@ -53,6 +56,7 @@ func UpdateAdminUser(c *gin.Context) {
 	response.Success(c, data)
 }
 
+// ResetAdminUserPassword 重置后台用户密码
 func ResetAdminUserPassword(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
@@ -71,6 +75,7 @@ func ResetAdminUserPassword(c *gin.Context) {
 	response.Success(c, gin.H{"ok": true})
 }
 
+// DeleteAdminUser 删除后台用户并清理会话
 func DeleteAdminUser(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {

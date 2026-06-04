@@ -16,6 +16,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/utils"
 )
 
+// EnsureDefaultKey 确保默认签名密钥存在，并同步公钥到桌面应用
 func EnsureDefaultKey(ctx context.Context, paths config.Paths) error {
 	if err := os.MkdirAll(paths.KeyStoreDir, 0o755); err != nil {
 		return err
@@ -60,6 +61,7 @@ func EnsureDefaultKey(ctx context.Context, paths config.Paths) error {
 	return saveKeyRecord(ctx, common.DefaultKeyID, privateFile, publicFile, publicKeyB64)
 }
 
+// CreateKey 创建轮换签名密钥，保存文件和数据库记录后同步公钥
 func CreateKey(ctx context.Context, paths config.Paths, req dto.KeyCreateRequest) (*dto.KeyResponse, error) {
 	keyID := utils.NormalizeKeyID(req.KeyID, "")
 	if keyID == "" {
@@ -113,6 +115,7 @@ func CreateKey(ctx context.Context, paths config.Paths, req dto.KeyCreateRequest
 	return nil, common.ErrNotFound
 }
 
+// ListKeys 返回可签发密钥和桌面应用已内置的公钥编号
 func ListKeys(ctx context.Context, paths config.Paths) (*dto.KeysResponse, error) {
 	if err := EnsureDefaultKey(ctx, paths); err != nil {
 		return nil, err
@@ -138,6 +141,7 @@ func ListKeys(ctx context.Context, paths config.Paths) (*dto.KeysResponse, error
 	return &dto.KeysResponse{Files: files, PublicKeys: publicResponses}, nil
 }
 
+// LoadSigningPrivateKey 加载指定签名私钥，并确保对应公钥已同步到桌面应用
 func LoadSigningPrivateKey(ctx context.Context, paths config.Paths, keyID string) (ed25519.PrivateKey, error) {
 	item, err := dao.GetKeyRecordByKeyID(ctx, keyID)
 	if err != nil {
@@ -167,6 +171,7 @@ func LoadSigningPrivateKey(ctx context.Context, paths config.Paths, keyID string
 	return privateKey, nil
 }
 
+// saveKeyRecord 新建或更新密钥索引，文件路径只保存相对 .license 的可迁移形式
 func saveKeyRecord(ctx context.Context, keyID string, privateFile string, publicFile string, publicKeyB64 string) error {
 	now := utils.NowUnix()
 	item, err := dao.GetKeyRecordByKeyID(ctx, keyID)
@@ -181,6 +186,7 @@ func saveKeyRecord(ctx context.Context, keyID string, privateFile string, public
 	return dao.SaveKeyRecord(ctx, item)
 }
 
+// toKeyResponse 将密钥模型转换为前端展示结构
 func toKeyResponse(item model.KeyRecord, builtIn bool) dto.KeyResponse {
 	return dto.KeyResponse{
 		ID: item.ID, KeyID: item.KeyID, PrivateFile: item.PrivateFile, PublicFile: item.PublicFile,
@@ -213,6 +219,7 @@ func fallbackPrivateFile(keyID string) string {
 	return rotatingPrivateFile(keyID)
 }
 
+// migrateDefaultKeyFiles 将早期默认密钥文件迁移到 keys/main.*.pem 结构
 func migrateDefaultKeyFiles(paths config.Paths) error {
 	legacyPrivate := filepath.Join(paths.LicenseDir, "license-private.pem")
 	legacyPublic := filepath.Join(paths.LicenseDir, "license-public.pem")
@@ -222,6 +229,7 @@ func migrateDefaultKeyFiles(paths config.Paths) error {
 	return moveFileIfNeeded(legacyPublic, paths.DefaultPublicPath)
 }
 
+// moveFileIfNeeded 在目标不存在时移动旧文件，已迁移时保持幂等
 func moveFileIfNeeded(from string, to string) error {
 	if !fileExists(from) || fileExists(to) {
 		return nil
@@ -236,6 +244,7 @@ func normalizeKeyFile(value string) string {
 	return filepath.ToSlash(filepath.Clean(filepath.FromSlash(strings.TrimSpace(value))))
 }
 
+// resolveKeyFilePath 将数据库里的相对密钥路径解析到 .license 目录内
 func resolveKeyFilePath(paths config.Paths, file string) (string, error) {
 	file = normalizeKeyFile(file)
 	if file == "" || file == "." || filepath.IsAbs(file) || strings.HasPrefix(file, "..") {

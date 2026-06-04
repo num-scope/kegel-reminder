@@ -7,7 +7,7 @@ function setDark(dark: boolean) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
-/** 应用主题；system 模式下监听系统配色变化并自动跟随 */
+/** 应用主题，system 模式下监听系统配色变化并自动跟随 */
 export function applyTheme(theme: ThemeMode) {
   if (mql && mqlHandler) {
     mql.removeEventListener("change", mqlHandler);

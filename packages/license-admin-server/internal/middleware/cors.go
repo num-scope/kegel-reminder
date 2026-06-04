@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// CORS 只允许配置的授权后台前端源访问 API
 func CORS(frontendURL string) gin.HandlerFunc {
 	allowedOrigins := resolveAllowedOrigins(frontendURL)
 	return func(c *gin.Context) {
@@ -26,6 +27,7 @@ func CORS(frontendURL string) gin.HandlerFunc {
 	}
 }
 
+// resolveAllowedOrigins 同时放行 localhost 和 127.0.0.1 的等价本地源
 func resolveAllowedOrigins(frontendURL string) map[string]bool {
 	origins := map[string]bool{}
 	if origin := normalizeOrigin(frontendURL); origin != "" {
@@ -40,6 +42,7 @@ func resolveAllowedOrigins(frontendURL string) map[string]bool {
 	return origins
 }
 
+// normalizeOrigin 只保留 scheme 和 host，避免路径影响 CORS 匹配
 func normalizeOrigin(raw string) string {
 	parsed, err := url.Parse(raw)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {

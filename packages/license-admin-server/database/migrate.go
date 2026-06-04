@@ -9,6 +9,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/model"
 )
 
+// Migrate 自动迁移授权后台数据库结构，并执行兼容旧版本的数据修正
 func Migrate() error {
 	if DB == nil {
 		return fmt.Errorf("授权服务尚未准备好")
@@ -30,6 +31,7 @@ func Migrate() error {
 	return DB.Exec("DROP TABLE IF EXISTS meta").Error
 }
 
+// migrateKeyRecordFiles 将旧版密钥绝对路径迁移为可跨机器移动的相对文件名
 func migrateKeyRecordFiles() error {
 	columns, err := tableColumns("key_records")
 	if err != nil {
@@ -90,6 +92,7 @@ type keyRecordFileMigration struct {
 	PublicPath  string `gorm:"column:public_path"`
 }
 
+// migrateAdminUserNameToUsername 将旧字段 name 的值迁移到 username
 func migrateAdminUserNameToUsername() error {
 	columns, err := tableColumns("admin_users")
 	if err != nil {
@@ -107,6 +110,7 @@ func migrateAdminUserNameToUsername() error {
 	`).Error
 }
 
+// tableColumns 读取 SQLite 表字段，用于判断是否需要兼容迁移
 func tableColumns(table string) (map[string]bool, error) {
 	var rows []struct {
 		Name string `gorm:"column:name"`
@@ -121,6 +125,7 @@ func tableColumns(table string) (map[string]bool, error) {
 	return columns, nil
 }
 
+// portableKeyFile 将历史路径折算成当前 keys/*.pem 相对路径
 func portableKeyFile(value string, keyID string, private bool) string {
 	normalized := filepath.ToSlash(strings.TrimSpace(value))
 	if normalized != "" {

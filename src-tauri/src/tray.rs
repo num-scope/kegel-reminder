@@ -86,6 +86,7 @@ pub fn build(
     Ok(())
 }
 
+/// 显示主窗口，并在 macOS 上恢复 Dock 图标
 fn show_main(app: &AppHandle) {
     platform::set_dock_icon_visible(app, true);
     if let Some(w) = app.get_webview_window("main") {

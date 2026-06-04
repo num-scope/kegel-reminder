@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import { formatUnix, nextRotatingKeyId } from "../lib/format";
 import type { KeyFile, PublicKey } from "../lib/types";
 
+/** 密钥管理页面，负责创建签名密钥并展示应用可识别的公钥编号 */
 export function Keys(props: {
   keyFiles: KeyFile[];
   publicKeys: PublicKey[];
@@ -16,6 +17,7 @@ export function Keys(props: {
   const [keyId, setKeyId] = useState(nextRotatingKeyId());
   const [error, setError] = useState("");
 
+  /** 创建一组新的签名密钥，并同步刷新内置公钥列表 */
   const createKey = async () => {
     setError("");
     try {

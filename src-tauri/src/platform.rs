@@ -9,6 +9,7 @@ mod macos {
 
     static PREVIOUS_PRESENTATION_OPTIONS: Mutex<Option<usize>> = Mutex::new(None);
 
+    /// 进入提醒覆盖模式，隐藏 Dock、菜单栏和鼠标并禁用进程切换
     pub fn begin_overlay_mode(app: &AppHandle) {
         let _ = app.run_on_main_thread(|| {
             let Some(mtm) = MainThreadMarker::new() else {
@@ -31,6 +32,7 @@ mod macos {
         });
     }
 
+    /// 退出覆盖模式，恢复进入覆盖前的系统展示状态
     pub fn end_overlay_mode(app: &AppHandle) {
         let previous = PREVIOUS_PRESENTATION_OPTIONS
             .lock()
@@ -51,6 +53,7 @@ mod macos {
         });
     }
 
+    /// 应用启动或退出时强制恢复系统展示状态，避免异常退出残留
     pub fn reset_overlay_mode(app: &AppHandle) {
         if let Ok(mut saved) = PREVIOUS_PRESENTATION_OPTIONS.lock() {
             *saved = None;
@@ -66,6 +69,7 @@ mod macos {
         });
     }
 
+    /// 控制 macOS Dock 图标是否可见，主窗口显示时会恢复
     pub fn set_dock_icon_visible(app: &AppHandle, visible: bool) {
         let _ = app.run_on_main_thread(move || {
             let Some(mtm) = MainThreadMarker::new() else {
@@ -89,12 +93,16 @@ mod macos {
 mod other {
     use tauri::AppHandle;
 
+    /// 非 macOS 平台暂不需要额外覆盖模式
     pub fn begin_overlay_mode(_app: &AppHandle) {}
 
+    /// 非 macOS 平台暂不需要恢复覆盖模式
     pub fn end_overlay_mode(_app: &AppHandle) {}
 
+    /// 非 macOS 平台暂不需要重置覆盖模式
     pub fn reset_overlay_mode(_app: &AppHandle) {}
 
+    /// 非 macOS 平台没有 Dock 图标策略
     pub fn set_dock_icon_visible(_app: &AppHandle, _visible: bool) {}
 }
 

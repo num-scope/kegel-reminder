@@ -9,6 +9,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/model"
 )
 
+// AnalyticsSummary 统计概览页顶部指标
 func AnalyticsSummary(ctx context.Context, now int64, monthStart int64) (dto.AnalyticsSummary, error) {
 	var summary dto.AnalyticsSummary
 	db := database.DB.WithContext(ctx).Model(&model.LicenseRecord{})
@@ -36,6 +37,7 @@ func AnalyticsSummary(ctx context.Context, now int64, monthStart int64) (dto.Ana
 	return summary, nil
 }
 
+// KeyUsage 按密钥编号统计授权签发数量
 func KeyUsage(ctx context.Context) ([]dto.KeyUsage, error) {
 	items := make([]dto.KeyUsage, 0)
 	err := database.DB.WithContext(ctx).Model(&model.LicenseRecord{}).
@@ -46,6 +48,7 @@ func KeyUsage(ctx context.Context) ([]dto.KeyUsage, error) {
 	return items, err
 }
 
+// RecentExpiringRecords 返回最近将要到期的授权记录
 func RecentExpiringRecords(ctx context.Context, now int64, limit int) ([]model.LicenseRecord, error) {
 	var items []model.LicenseRecord
 	err := database.DB.WithContext(ctx).Where("expires_at IS NOT NULL AND expires_at > ?", now).
@@ -53,12 +56,14 @@ func RecentExpiringRecords(ctx context.Context, now int64, limit int) ([]model.L
 	return items, err
 }
 
+// RecentRecords 返回最近创建的授权记录
 func RecentRecords(ctx context.Context, limit int) ([]model.LicenseRecord, error) {
 	var items []model.LicenseRecord
 	err := database.DB.WithContext(ctx).Order("created_at DESC").Limit(limit).Find(&items).Error
 	return items, err
 }
 
+// Timeline 逐日统计最近一段时间的授权签发数量
 func Timeline(ctx context.Context, days int) ([]dto.TimelinePoint, error) {
 	if days <= 0 {
 		days = 30

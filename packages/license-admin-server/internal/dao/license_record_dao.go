@@ -10,14 +10,17 @@ import (
 	"gorm.io/gorm"
 )
 
+// CreateLicenseRecord 创建授权签发记录
 func CreateLicenseRecord(ctx context.Context, item *model.LicenseRecord) error {
 	return database.DB.WithContext(ctx).Create(item).Error
 }
 
+// UpsertLicenseRecord 保存授权记录，存在时覆盖更新
 func UpsertLicenseRecord(ctx context.Context, item *model.LicenseRecord) error {
 	return database.DB.WithContext(ctx).Save(item).Error
 }
 
+// ListLicenseRecords 返回有限条最近授权记录，支持关键字过滤
 func ListLicenseRecords(ctx context.Context, query string, limit int) ([]model.LicenseRecord, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
@@ -30,6 +33,7 @@ func ListLicenseRecords(ctx context.Context, query string, limit int) ([]model.L
 	return items, nil
 }
 
+// ListLicenseRecordsPage 分页返回授权记录和总数
 func ListLicenseRecordsPage(
 	ctx context.Context,
 	query string,
@@ -55,6 +59,7 @@ func ListLicenseRecordsPage(
 	return items, total, nil
 }
 
+// applyLicenseRecordQuery 将搜索词应用到邮箱、机器码、授权编号、密钥编号和备注
 func applyLicenseRecordQuery(tx *gorm.DB, query string) *gorm.DB {
 	q := strings.TrimSpace(strings.ToLower(query))
 	if q == "" {
@@ -67,12 +72,14 @@ func applyLicenseRecordQuery(tx *gorm.DB, query string) *gorm.DB {
 	)
 }
 
+// CountLicenseRecords 统计授权记录总数
 func CountLicenseRecords(ctx context.Context) (int64, error) {
 	var total int64
 	err := database.DB.WithContext(ctx).Model(&model.LicenseRecord{}).Count(&total).Error
 	return total, err
 }
 
+// GetLicenseRecordByLicenseID 通过授权编号查找授权记录
 func GetLicenseRecordByLicenseID(ctx context.Context, licenseID string) (*model.LicenseRecord, error) {
 	var item model.LicenseRecord
 	if err := database.DB.WithContext(ctx).Where("license_id = ?", licenseID).First(&item).Error; err != nil {

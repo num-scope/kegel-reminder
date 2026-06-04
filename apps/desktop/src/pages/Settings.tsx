@@ -66,38 +66,46 @@ const WORK_DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周�
 const TIME_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const TIME_MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
+/** 过滤掉工作时段等待带来的超长倒计时，只展示真实提醒间隔范围内的时间 */
 function normalizeNextFire(seconds: number): number | null {
   const maxVisibleSecs = INTERVAL_MAX_MIN * 60;
   return seconds > maxVisibleSecs ? null : Math.max(0, seconds);
 }
 
+/** 日期和时间选择器共用的两位数补零 */
 function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
+/** 将一天内分钟数压回 00:00 到 23:59 的安全范围 */
 function normalizeDayMinute(minutes: number): number {
   return Math.max(0, Math.min(23 * 60 + 59, minutes));
 }
 
+/** 从一天内分钟数取小时部分 */
 function dayMinuteHour(minutes: number): number {
   return Math.floor(normalizeDayMinute(minutes) / 60);
 }
 
+/** 从一天内分钟数取分钟部分 */
 function dayMinuteMinute(minutes: number): number {
   return normalizeDayMinute(minutes) % 60;
 }
 
+/** 合并小时或分钟局部变更，避免时间选择器互相覆盖 */
 function mergeDayMinute(current: number, patch: { hour?: number; minute?: number }): number {
   const hour = patch.hour ?? dayMinuteHour(current);
   const minute = patch.minute ?? dayMinuteMinute(current);
   return normalizeDayMinute(hour * 60 + minute);
 }
 
+/** 将 JS 周日开头的序号转换为业务使用的周一开头序号 */
 function weekdayIndex(date: Date): number {
   const day = date.getDay();
   return day === 0 ? 6 : day - 1;
 }
 
+/** 判断当前时间是否处于用户配置的提醒时段内 */
 function isInWorkingReminderWindow(cfg: AppConfig, workDays: boolean[]): boolean {
   if (!cfg.workingHoursEnabled) return true;
   const now = new Date();
@@ -109,6 +117,7 @@ function isInWorkingReminderWindow(cfg: AppConfig, workDays: boolean[]): boolean
   );
 }
 
+/** 将 Unix 秒级时间显示为桌面端授权详情需要的完整时间 */
 function formatDate(seconds: number): string {
   const d = new Date(seconds * 1000);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(
@@ -116,12 +125,14 @@ function formatDate(seconds: number): string {
   )}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
+/** 试用状态只展示天数，避免秒级倒计时造成焦虑和频繁刷新 */
 function formatTrialRemaining(seconds: number): string {
   if (seconds <= 0) return "已结束";
   const days = Math.ceil(seconds / (24 * 60 * 60));
   return `剩余 ${days} 天`;
 }
 
+/** 设置页分区标题，统一标题和描述的视觉间距 */
 function SectionHeader({ title, desc }: { title: string; desc?: string }) {
   return (
     <div className="space-y-1 border-b pb-4">
@@ -131,6 +142,7 @@ function SectionHeader({ title, desc }: { title: string; desc?: string }) {
   );
 }
 
+/** 可清空的数字输入框，失焦时再回填合法范围 */
 function NumberField(props: {
   id: string;
   value: number;
@@ -195,6 +207,7 @@ function NumberField(props: {
   );
 }
 
+/** shadcn Select 版本的时间选择器，避免系统原生 select 在暗色模式下不可读 */
 function TimeSelect(props: { id: string; value: number; onChange: (value: number) => void }) {
   const hour = dayMinuteHour(props.value);
   const minute = dayMinuteMinute(props.value);
@@ -240,6 +253,7 @@ function TimeSelect(props: { id: string; value: number; onChange: (value: number
   );
 }
 
+/** 主设置页，聚合提醒、外观、白名单、通用设置和授权管理 */
 export default function Settings() {
   const [cfg, setCfg] = useState<AppConfig>(DEFAULT_CONFIG);
   const [license, setLicense] = useState<LicenseStatus | null>(null);

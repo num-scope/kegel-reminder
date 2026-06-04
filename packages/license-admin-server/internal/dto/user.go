@@ -18,7 +18,7 @@ type CreateAdminUserRequest struct {
 
 type UpdateAdminUserRequest struct {
 	Username string `json:"username"`
-	Active *bool  `json:"active"`
+	Active   *bool  `json:"active"`
 }
 
 type ResetAdminUserPasswordRequest struct {

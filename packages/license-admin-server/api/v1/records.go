@@ -10,6 +10,7 @@ import (
 	"kegel-reminder/license-admin-server/pkg/response"
 )
 
+// ListRecords 分页查询授权记录
 func ListRecords(c *gin.Context) {
 	var req dto.RecordQuery
 	if err := c.ShouldBindQuery(&req); err != nil {

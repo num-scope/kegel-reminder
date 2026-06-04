@@ -17,6 +17,7 @@ type AuthMode = "loading" | "setup" | "login" | "ready";
 
 const emptyAuthForm = { email: "", username: "", password: "" };
 
+/** 授权后台入口，负责登录态、初始化数据和页面切换 */
 export default function App() {
   const [page, setPage] = useState<PageKey>("dashboard");
   const [mode, setMode] = useState<AuthMode>("loading");
@@ -26,6 +27,7 @@ export default function App() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [error, setError] = useState("");
 
+  /** 检查后台是否已初始化，以及当前 token 是否仍然有效 */
   const loadAuthStatus = useCallback(async () => {
     setError("");
     const status = await api<AuthStatus>("/api/auth/status");
@@ -45,6 +47,7 @@ export default function App() {
     setMode("ready");
   }, []);
 
+  /** 刷新后台启动数据和概览统计，签发或密钥变化后复用 */
   const refresh = useCallback(async () => {
     const [bootstrap, analyticsData] = await Promise.all([
       api<Bootstrap>("/api/bootstrap"),
@@ -66,6 +69,7 @@ export default function App() {
     refresh().catch((err) => setError(err instanceof Error ? err.message : String(err)));
   }, [mode, refresh]);
 
+  /** 首次使用时创建管理员，并直接进入后台 */
   const submitSetup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -83,6 +87,7 @@ export default function App() {
     }
   };
 
+  /** 使用邮箱和密码登录授权后台 */
   const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -100,6 +105,7 @@ export default function App() {
     }
   };
 
+  /** 退出后台并清空本地会话，接口失败时也优先完成本地退出 */
   const logout = async () => {
     try {
       await api<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
@@ -168,6 +174,7 @@ export default function App() {
   );
 }
 
+/** 后台初始加载和刷新阶段的占位界面 */
 function LoadingState() {
   return (
     <main className="admin-surface admin-grid grid min-h-screen place-items-center text-foreground">
@@ -178,6 +185,7 @@ function LoadingState() {
   );
 }
 
+/** 登录和首次创建管理员共用的认证表单 */
 function AuthPanel(props: {
   mode: "setup" | "login";
   form: typeof emptyAuthForm;

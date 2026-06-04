@@ -18,6 +18,7 @@ type Config struct {
 	Paths     Paths
 }
 
+// Load 读取根目录 .env 并生成运行配置
 func Load() (Config, error) {
 	root, err := os.Getwd()
 	if err != nil {
@@ -46,6 +47,7 @@ func Load() (Config, error) {
 	}, nil
 }
 
+// loadDotEnv 解析简单 KEY=VALUE 格式的 .env 文件
 func loadDotEnv(path string) (map[string]string, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -76,6 +78,7 @@ func loadDotEnv(path string) (map[string]string, error) {
 	return values, nil
 }
 
+// envString 优先读取系统环境变量，其次读取 .env，最后使用默认值
 func envString(env map[string]string, key string, fallback string) string {
 	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
 		return value
@@ -86,6 +89,7 @@ func envString(env map[string]string, key string, fallback string) string {
 	return fallback
 }
 
+// envInt 读取正整数配置，非法值会退回默认值
 func envInt(env map[string]string, key string, fallback int) int {
 	if parsed := parsePositiveInt(os.Getenv(key)); parsed > 0 {
 		return parsed
@@ -96,6 +100,7 @@ func envInt(env map[string]string, key string, fallback int) int {
 	return fallback
 }
 
+// parsePositiveInt 将字符串解析为正整数，失败时返回 0
 func parsePositiveInt(value string) int {
 	parsed, err := strconv.Atoi(strings.TrimSpace(value))
 	if err != nil || parsed <= 0 {
@@ -104,10 +109,12 @@ func parsePositiveInt(value string) int {
 	return parsed
 }
 
+// origin 生成前端访问源，用于后端 CORS 白名单
 func origin(host string, port int) string {
 	return "http://" + hostForURL(host) + ":" + strconv.Itoa(port)
 }
 
+// hostForURL 将监听所有网卡的地址转换为浏览器可访问的本地地址
 func hostForURL(host string) string {
 	if host == "" || host == "0.0.0.0" || host == "::" {
 		return "127.0.0.1"

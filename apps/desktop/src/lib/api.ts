@@ -6,34 +6,42 @@ export async function getConfig(): Promise<AppConfig> {
   return invoke<AppConfig>("get_config");
 }
 
+/** 保存完整配置并让后端重新计算提醒节奏 */
 export async function setConfig(config: AppConfig): Promise<void> {
   await invoke("set_config", { config });
 }
 
+/** 手动触发一次提醒，用于托盘菜单和设置页测试 */
 export async function triggerNow(): Promise<void> {
   await invoke("trigger_now");
 }
 
+/** 切换提醒暂停状态，后端会同步刷新调度器 */
 export async function setPaused(paused: boolean): Promise<void> {
   await invoke("set_paused", { paused });
 }
 
+/** 获取下一次提醒倒计时；后端禁用态会返回 u64::MAX */
 export async function getNextFireSecs(): Promise<number> {
   return invoke<number>("get_next_fire_secs");
 }
 
+/** 读取本机授权状态，包含试用期、机器码和已激活授权 */
 export async function getLicenseStatus(): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("get_license_status");
 }
 
+/** 激活 License Key，并返回后端重新计算后的授权状态 */
 export async function activateLicense(key: string): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("activate_license", { key });
 }
 
+/** 移除当前设备保存的 License Key，不影响试用记录 */
 export async function deactivateLicense(): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("deactivate_license");
 }
 
+/** 同步系统开机启动开关 */
 export async function setAutostart(enable: boolean): Promise<void> {
   await invoke("set_autostart", { enable });
 }
@@ -65,14 +73,17 @@ export async function getCurrentOverlayPayload(): Promise<OverlayPayload | null>
   return invoke<OverlayPayload | null>("get_current_overlay_payload");
 }
 
+/** 监听后端广播的覆盖提醒数据 */
 export async function onOverlayShow(cb: (p: OverlayPayload) => void): Promise<UnlistenFn> {
   return listen<OverlayPayload>("overlay:show", (e) => cb(e.payload));
 }
 
+/** 监听后端配置变更，保持多入口操作后的 UI 一致 */
 export async function onConfigChanged(cb: (c: AppConfig) => void): Promise<UnlistenFn> {
   return listen<AppConfig>("config:changed", (e) => cb(e.payload));
 }
 
+/** 监听授权状态变更，激活或移除授权后即时刷新页面 */
 export async function onLicenseChanged(cb: (s: LicenseStatus) => void): Promise<UnlistenFn> {
   return listen<LicenseStatus>("license:changed", (e) => cb(e.payload));
 }

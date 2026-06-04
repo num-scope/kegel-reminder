@@ -5,6 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** 将秒数格式化为倒计时文本，超过一小时显示时分秒 */
 export function formatDuration(seconds: number): string {
   const safeSeconds = Math.max(0, Math.floor(seconds));
   const h = Math.floor(safeSeconds / 3600);

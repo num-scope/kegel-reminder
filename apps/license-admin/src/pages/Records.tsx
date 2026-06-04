@@ -29,10 +29,12 @@ type RecordsPayload = Partial<RecordsPage> & {
   records?: LicenseRecord[];
 };
 
+/** 判断授权记录在当前时间是否仍然有效 */
 function recordActive(record: LicenseRecord) {
   return !record.expiresAt || record.expiresAt * 1000 > Date.now();
 }
 
+/** 授权记录列表，负责分页查询、搜索和复制 License Key */
 export function Records() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -47,6 +49,7 @@ export function Records() {
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState("");
 
+  /** 按当前搜索词和页码加载记录，兼容旧接口返回 records 数组 */
   const loadRecords = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -78,11 +81,13 @@ export function Records() {
     void loadRecords();
   }, [loadRecords]);
 
+  /** 搜索词变化后回到第一页，避免空页 */
   const search = (value: string) => {
     setQuery(value);
     setPage(1);
   };
 
+  /** 复制授权码并短暂显示复制状态 */
   const copyKey = async (record: LicenseRecord) => {
     await navigator.clipboard.writeText(record.licenseKey);
     setCopiedId(record.id);

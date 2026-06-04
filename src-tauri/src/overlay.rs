@@ -30,18 +30,22 @@ struct Inner {
 }
 
 impl OverlayManager {
+    /// 创建覆盖窗口管理器，内部状态用于跨命令共享当前覆盖窗口
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 判断当前是否已有覆盖窗口，避免重复打开
     pub fn is_active(&self) -> bool {
         !self.inner.lock().labels.is_empty()
     }
 
+    /// 返回当前提醒 payload，供前端错过事件时主动拉取
     pub fn current_payload(&self) -> Option<OverlayPayload> {
         self.inner.lock().payload.clone()
     }
 
+    /// 在所有显示器上打开全屏覆盖窗口，并广播提醒 payload
     pub async fn show(&self, app: &AppHandle, cfg: &AppConfig) -> Result<()> {
         if self.is_active() {
             return Ok(());
@@ -128,6 +132,7 @@ impl OverlayManager {
         Ok(())
     }
 
+    /// 关闭所有覆盖窗口，并恢复平台级覆盖模式
     pub fn close_all(&self, app: &AppHandle) {
         let labels = {
             let mut g = self.inner.lock();
@@ -147,6 +152,7 @@ impl OverlayManager {
     }
 }
 
+/// 构建单个显示器上的覆盖窗口，显示前设置全屏与关闭拦截
 fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>) -> Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
         .title("提肛了吗")

@@ -10,6 +10,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/dto"
 )
 
+// SignLicense 将授权 payload 序列化并用 Ed25519 签名为 License Key
 func SignLicense(payload dto.LicensePayload, privateKey ed25519.PrivateKey) (string, error) {
 	payloadBytes, err := json.Marshal(payload)
 	if err != nil {

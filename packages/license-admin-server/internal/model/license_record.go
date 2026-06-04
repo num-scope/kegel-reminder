@@ -1,5 +1,6 @@
 package model
 
+// LicenseRecord 保存每次签发授权的业务信息和生成结果
 type LicenseRecord struct {
 	ID          string `gorm:"primaryKey" json:"id"`
 	LicenseID   string `gorm:"uniqueIndex;not null" json:"licenseId"`
@@ -15,6 +16,7 @@ type LicenseRecord struct {
 	UpdatedAt   int64  `gorm:"not null" json:"updatedAt"`
 }
 
+// TableName 指定授权记录表名
 func (LicenseRecord) TableName() string {
 	return "license_records"
 }

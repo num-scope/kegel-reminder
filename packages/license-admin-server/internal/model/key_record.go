@@ -1,5 +1,6 @@
 package model
 
+// KeyRecord 保存签名密钥索引和公钥摘要
 type KeyRecord struct {
 	ID           string `gorm:"primaryKey" json:"id"`
 	KeyID        string `gorm:"uniqueIndex;not null" json:"keyId"`
@@ -11,6 +12,7 @@ type KeyRecord struct {
 	UpdatedAt    int64  `gorm:"not null" json:"updatedAt"`
 }
 
+// TableName 指定密钥索引表名
 func (KeyRecord) TableName() string {
 	return "key_records"
 }

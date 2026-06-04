@@ -7,6 +7,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/dto"
 )
 
+// Bootstrap 组装前端首次进入后台所需的基础数据
 func Bootstrap(ctx context.Context, paths config.Paths) (*dto.BootstrapResponse, error) {
 	if err := EnsureDefaultKey(ctx, paths); err != nil {
 		return nil, err

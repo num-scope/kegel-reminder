@@ -34,7 +34,7 @@ pub fn active_process_names() -> Option<Vec<String>> {
     }
 }
 
-/// 判断当前前台进程是否命中白名单白名单进程名为小写，可含扩展名也可不含
+/// 判断当前前台进程是否命中白名单，白名单进程名为小写，可含扩展名也可不含
 pub fn should_skip(whitelist: &[String]) -> bool {
     if whitelist.is_empty() {
         return false;

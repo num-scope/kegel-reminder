@@ -12,6 +12,7 @@ import { HOLD_WARN_SECS } from "@/lib/types";
 
 const SHORTCUT_BLOCK = new Set(["Escape", "F4", "F11", "Tab", "Meta", "OS", "ContextMenu"]);
 
+/** 全屏提醒覆盖层，负责展示文案、背景和倒计时，并在结束后通知后端关闭窗口 */
 export default function Overlay() {
   const [data, setData] = useState<OverlayPayload | null>(null);
   const [remain, setRemain] = useState(0);
@@ -19,6 +20,7 @@ export default function Overlay() {
   const startedAtRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
 
+  /** 应用后端下发的提醒 payload，并把图片背景预加载为 data URI */
   const applyPayload = useCallback((p: OverlayPayload) => {
     setData(p);
     setRemain(p.holdSecs);
@@ -37,6 +39,7 @@ export default function Overlay() {
     let unlisten: (() => void) | undefined;
     (async () => {
       unlisten = await onOverlayShow(applyPayload);
+      // 主动拉取一次，避免窗口打开早于事件监听导致黑屏
       const current = await getCurrentOverlayPayload();
       if (current) applyPayload(current);
       try {
@@ -50,6 +53,7 @@ export default function Overlay() {
 
   useEffect(() => {
     if (!data) return;
+    // 使用 performance.now 计算真实经过时间，避免 setInterval 漂移拉长倒计时
     const id = window.setInterval(() => {
       if (startedAtRef.current == null) return;
       const elapsed = (performance.now() - startedAtRef.current) / 1000;
@@ -64,6 +68,7 @@ export default function Overlay() {
   }, [data]);
 
   useEffect(() => {
+    // 尽量拦截常见退出、切换和右键入口，让提醒期间更难被绕过
     const block = (e: KeyboardEvent) => {
       if (
         SHORTCUT_BLOCK.has(e.key) ||

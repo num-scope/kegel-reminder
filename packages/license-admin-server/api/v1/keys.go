@@ -12,6 +12,7 @@ import (
 	"kegel-reminder/license-admin-server/pkg/response"
 )
 
+// ListKeys 返回数据库密钥记录和桌面应用内置公钥列表
 func ListKeys(paths config.Paths) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		data, err := service.ListKeys(c.Request.Context(), paths)
@@ -23,6 +24,7 @@ func ListKeys(paths config.Paths) gin.HandlerFunc {
 	}
 }
 
+// CreateKey 创建新的签名密钥并同步到桌面应用公钥列表
 func CreateKey(paths config.Paths) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req dto.KeyCreateRequest

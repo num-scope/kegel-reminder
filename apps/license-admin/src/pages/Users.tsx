@@ -18,6 +18,7 @@ import type { AdminUser } from "../lib/types";
 
 const emptyForm = { email: "", username: "", password: "" };
 
+/** 后台用户管理页面，负责创建、停用、重置密码和删除用户 */
 export function Users() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [form, setForm] = useState(emptyForm);
@@ -26,6 +27,7 @@ export function Users() {
   const [loading, setLoading] = useState(false);
   const canCreateUser = form.email.trim() && form.password.trim().length >= 6;
 
+  /** 加载当前可登录授权后台的用户列表 */
   const loadUsers = async () => {
     setUsers(await api<AdminUser[]>("/api/users"));
   };
@@ -34,6 +36,7 @@ export function Users() {
     loadUsers().catch((err) => setError(err instanceof Error ? err.message : String(err)));
   }, []);
 
+  /** 创建后台用户，成功后清空表单并刷新列表 */
   const createUser = async () => {
     setError("");
     setLoading(true);
@@ -48,6 +51,7 @@ export function Users() {
     }
   };
 
+  /** 启用或停用用户，后端会保护最后一个可用管理员 */
   const toggleUser = async (user: AdminUser) => {
     setError("");
     try {
@@ -61,6 +65,7 @@ export function Users() {
     }
   };
 
+  /** 重置用户密码，成功后清空当前输入框 */
   const savePassword = async (user: AdminUser) => {
     const password = resetPassword[user.id] || "";
     setError("");
@@ -75,6 +80,7 @@ export function Users() {
     }
   };
 
+  /** 删除用户，后端会同步清理该用户会话 */
   const deleteUser = async (user: AdminUser) => {
     setError("");
     try {

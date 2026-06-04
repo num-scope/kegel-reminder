@@ -16,15 +16,18 @@ const chartColors = {
 const cardClass = "overflow-hidden rounded-2xl shadow-none";
 const cardHeaderClass = "min-h-[74px] border-b py-4";
 
+/** 判断授权记录在当前时间是否仍然有效 */
 function recordActive(record: LicenseRecord) {
   return !record.expiresAt || record.expiresAt * 1000 > Date.now();
 }
 
+/** 计算整数百分比，避免总数为 0 时出现 NaN */
 function percent(value: number, total: number) {
   if (total <= 0) return 0;
   return Math.round((value / total) * 100);
 }
 
+/** 图表无数据时的统一占位 */
 function EmptyChart(props: { children: React.ReactNode; className?: string }) {
   return (
     <div
@@ -38,6 +41,7 @@ function EmptyChart(props: { children: React.ReactNode; className?: string }) {
   );
 }
 
+/** 授权运营概览，聚合趋势、结构、密钥状态和即将到期记录 */
 export function Dashboard(props: { boot: Bootstrap; analytics: Analytics | null }) {
   const summary = props.analytics?.summary;
   const timeline = props.analytics?.timeline || [];

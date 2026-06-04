@@ -36,6 +36,7 @@ const PAGE_META: Record<PageKey, { title: string; desc: string }> = {
   },
 };
 
+/** 授权后台主框架，固定左侧导航并让右侧内容独立滚动 */
 export function AppShell(props: {
   page: PageKey;
   onPageChange: (page: PageKey) => void;

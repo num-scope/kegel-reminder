@@ -15,6 +15,7 @@ type AppPublicKey struct {
 var publicKeysBlockPattern = regexp.MustCompile(`const PUBLIC_KEYS_B64: &\[PublicKey\] = &\[[\s\S]*?\];`)
 var publicKeyEntryPattern = regexp.MustCompile(`PublicKey\s*\{\s*id:\s*"([^"]+)"\s*,\s*value:\s*"([^"]+)"\s*,?\s*\}`)
 
+// ReadAppPublicKeys 从桌面端 license.rs 中读取当前内置公钥列表
 func ReadAppPublicKeys(path string) ([]AppPublicKey, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -32,6 +33,7 @@ func ReadAppPublicKeys(path string) ([]AppPublicKey, error) {
 	return items, nil
 }
 
+// SyncPublicKey 将指定 keyID 的公钥写入桌面端 license.rs
 func SyncPublicKey(path string, keyID string, publicKeyB64 string) error {
 	raw, err := os.ReadFile(path)
 	if err != nil {

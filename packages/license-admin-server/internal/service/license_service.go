@@ -13,10 +13,12 @@ import (
 	"kegel-reminder/license-admin-server/internal/utils"
 )
 
+// Defaults 生成签发页面默认预览值
 func Defaults() dto.DefaultsResponse {
 	return dto.DefaultsResponse{LicenseID: utils.NewUUIDv7(), KeyID: common.DefaultKeyID}
 }
 
+// CreateLicense 校验业务信息，使用指定密钥签名并保存授权记录
 func CreateLicense(ctx context.Context, paths config.Paths, req dto.LicenseRequest) (*dto.LicenseResponse, error) {
 	keyID := utils.NormalizeKeyID(req.KeyID, common.DefaultKeyID)
 	if keyID == "" {

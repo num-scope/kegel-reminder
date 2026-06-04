@@ -12,6 +12,7 @@ import (
 	"kegel-reminder/license-admin-server/internal/middleware"
 )
 
+// NewRouter 创建授权后台 API 和静态前端共用的 Gin 路由
 func NewRouter(cfg config.Config) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -23,6 +24,7 @@ func NewRouter(cfg config.Config) *gin.Engine {
 	return r
 }
 
+// registerAPI 统一注册 API 路由，受保护接口只允许登录后访问
 func registerAPI(r *gin.Engine, cfg config.Config) {
 	apiGroup := r.Group("/api")
 	apiGroup.GET("/health", v1.Health)
@@ -47,6 +49,7 @@ func registerAPI(r *gin.Engine, cfg config.Config) {
 	protected.DELETE("/users/:id", v1.DeleteAdminUser)
 }
 
+// registerStatic 挂载前端构建产物，未构建时返回明确提示
 func registerStatic(r *gin.Engine, dist string) {
 	assets := filepath.Join(dist, "assets")
 	if _, err := os.Stat(assets); err == nil {
