@@ -30,6 +30,13 @@ import { applyTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatDuration } from "@/lib/utils";
@@ -55,13 +62,13 @@ const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
   { id: "license", label: "授权", icon: KeyRound },
 ];
 
-const PAUSED_NEXT_FIRE_THRESHOLD = 365 * 24 * 60 * 60;
 const WORK_DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const TIME_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const TIME_MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
 function normalizeNextFire(seconds: number): number | null {
-  return seconds >= PAUSED_NEXT_FIRE_THRESHOLD ? null : seconds;
+  const maxVisibleSecs = INTERVAL_MAX_MIN * 60;
+  return seconds > maxVisibleSecs ? null : Math.max(0, seconds);
 }
 
 function pad2(n: number): string {
@@ -84,6 +91,22 @@ function mergeDayMinute(current: number, patch: { hour?: number; minute?: number
   const hour = patch.hour ?? dayMinuteHour(current);
   const minute = patch.minute ?? dayMinuteMinute(current);
   return normalizeDayMinute(hour * 60 + minute);
+}
+
+function weekdayIndex(date: Date): number {
+  const day = date.getDay();
+  return day === 0 ? 6 : day - 1;
+}
+
+function isInWorkingReminderWindow(cfg: AppConfig, workDays: boolean[]): boolean {
+  if (!cfg.workingHoursEnabled) return true;
+  const now = new Date();
+  const currentMinute = now.getHours() * 60 + now.getMinutes();
+  return (
+    Boolean(workDays[weekdayIndex(now)]) &&
+    currentMinute >= cfg.workStartMinute &&
+    currentMinute < cfg.workEndMinute
+  );
 }
 
 function formatDate(seconds: number): string {
@@ -178,35 +201,41 @@ function TimeSelect(props: { id: string; value: number; onChange: (value: number
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-      <select
-        id={`${props.id}-hour`}
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-        value={hour}
-        onChange={(e) =>
-          props.onChange(mergeDayMinute(props.value, { hour: Number(e.target.value) }))
+      <Select
+        value={String(hour)}
+        onValueChange={(value) =>
+          props.onChange(mergeDayMinute(props.value, { hour: Number(value) }))
         }
       >
-        {TIME_HOURS.map((item) => (
-          <option key={item} value={item}>
-            {pad2(item)}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={`${props.id}-hour`} className="h-9 rounded-md bg-background">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TIME_HOURS.map((item) => (
+            <SelectItem key={item} value={String(item)}>
+              {pad2(item)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <span className="text-sm text-muted-foreground">:</span>
-      <select
-        id={`${props.id}-minute`}
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-        value={minute}
-        onChange={(e) =>
-          props.onChange(mergeDayMinute(props.value, { minute: Number(e.target.value) }))
+      <Select
+        value={String(minute)}
+        onValueChange={(value) =>
+          props.onChange(mergeDayMinute(props.value, { minute: Number(value) }))
         }
       >
-        {TIME_MINUTES.map((item) => (
-          <option key={item} value={item}>
-            {pad2(item)}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger id={`${props.id}-minute`} className="h-9 rounded-md bg-background">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TIME_MINUTES.map((item) => (
+            <SelectItem key={item} value={String(item)}>
+              {pad2(item)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -291,6 +320,7 @@ export default function Settings() {
   const workDays = cfg.workDays.length === 7 ? cfg.workDays : DEFAULT_CONFIG.workDays;
   const workingHoursTimeErr = cfg.workingHoursEnabled && cfg.workStartMinute >= cfg.workEndMinute;
   const workingHoursDaysErr = cfg.workingHoursEnabled && !workDays.some(Boolean);
+  const inWorkingReminderWindow = isInWorkingReminderWindow(cfg, workDays);
   const hasError = intervalErr || holdErr || workingHoursTimeErr || workingHoursDaysErr;
   const isEntitled = license?.state === "trial" || license?.state === "licensed";
   const licenseStateText =
@@ -470,12 +500,20 @@ export default function Settings() {
               ? "未授权"
               : cfg.paused
                 ? "已暂停"
-                : nextFire == null
-                  ? "—"
-                  : formatDuration(nextFire)}
+                : cfg.workingHoursEnabled && !inWorkingReminderWindow
+                  ? "非提醒时段"
+                  : nextFire == null
+                    ? "—"
+                    : formatDuration(nextFire)}
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {!isEntitled ? licenseStateText : cfg.paused ? "提醒已暂停" : "距下次提醒"}
+            {!isEntitled
+              ? licenseStateText
+              : cfg.paused
+                ? "提醒已暂停"
+                : cfg.workingHoursEnabled && !inWorkingReminderWindow
+                  ? "等待工作时段"
+                  : "距下次提醒"}
           </div>
         </div>
         <nav className="mt-2 space-y-1">
@@ -519,16 +557,19 @@ export default function Settings() {
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="theme">主题配色</Label>
-                    <select
-                      id="theme"
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                    <Select
                       value={cfg.theme}
-                      onChange={(e) => update("theme", e.target.value as ThemeMode)}
+                      onValueChange={(value) => update("theme", value as ThemeMode)}
                     >
-                      <option value="light">亮色</option>
-                      <option value="dark">暗色</option>
-                      <option value="system">跟随系统</option>
-                    </select>
+                      <SelectTrigger id="theme" className="h-9 rounded-md bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="light">亮色</SelectItem>
+                        <SelectItem value="dark">暗色</SelectItem>
+                        <SelectItem value="system">跟随系统</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="flex items-center justify-between gap-4">
                     <div>
@@ -707,20 +748,23 @@ export default function Settings() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="bg-kind">背景类型</Label>
-                        <select
-                          id="bg-kind"
-                          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                        <Select
                           value={cfg.background.kind}
-                          onChange={(e) =>
+                          onValueChange={(value) =>
                             update("background", {
-                              kind: e.target.value as "color" | "image",
-                              value: e.target.value === "color" ? "rgba(0,0,0,0.85)" : "",
+                              kind: value as "color" | "image",
+                              value: value === "color" ? "rgba(0,0,0,0.85)" : "",
                             })
                           }
                         >
-                          <option value="color">纯色</option>
-                          <option value="image">本地图片</option>
-                        </select>
+                          <SelectTrigger id="bg-kind" className="h-9 rounded-md bg-background">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="color">纯色</SelectItem>
+                            <SelectItem value="image">本地图片</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     {cfg.background.kind === "color" ? (

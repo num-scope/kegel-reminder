@@ -136,7 +136,7 @@ async fn fire(
     if !forced {
         if let Some(wait) = cfg.seconds_until_working_window() {
             state.lock().next_fire_at =
-                Instant::now() + Duration::from_secs(wait.saturating_add(cfg.interval_secs));
+                Instant::now() + Duration::from_secs(wait.min(cfg.interval_secs));
             return;
         }
     }
@@ -161,6 +161,6 @@ async fn fire(
 
 fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> u64 {
     cfg.seconds_until_working_window()
-        .map(|wait| wait.saturating_add(cfg.interval_secs))
+        .map(|wait| wait.min(base_delay_secs))
         .unwrap_or(base_delay_secs)
 }

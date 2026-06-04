@@ -88,6 +88,12 @@ git push origin v0.2.0
 
 推送 `v*` tag 后，GitHub Actions 会构建 Linux / Windows / macOS 安装包，并上传到 GitHub Release Assets
 
+macOS 安装包暂未签名，首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：
+
+```bash
+xattr -cr /Applications/提肛了吗.app
+```
+
 ## 配置文件
 
 - macOS：`~/Library/Application Support/io.github.kegel-reminder/config.json`

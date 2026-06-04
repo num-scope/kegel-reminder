@@ -31,6 +31,17 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: packages/license-admin-server/go.mod
+          cache-dependency-path: packages/license-admin-server/go.sum
+
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
@@ -93,6 +104,12 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          shared-key: release-${{ matrix.name }}
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-24.04'
