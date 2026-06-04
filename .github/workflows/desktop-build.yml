@@ -109,11 +109,33 @@ jobs:
         run: cp .env.example .env
 
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v1
+        id: tauri-build
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
-          uploadWorkflowArtifacts: true
-          workflowArtifactNamePattern: kegel-reminder-[platform]-[arch]-[bundle]
+
+      - name: Prepare artifact paths
+        id: artifact-paths
+        shell: bash
+        env:
+          ARTIFACT_PATHS: ${{ steps.tauri-build.outputs.artifactPaths }}
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const paths = JSON.parse(process.env.ARTIFACT_PATHS || "[]");
+          if (paths.length === 0) {
+            throw new Error("No Tauri artifacts were found");
+          }
+          console.log("paths<<EOF");
+          console.log(paths.join("\n"));
+          console.log("EOF");
+          NODE
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kegel-reminder-${{ matrix.name }}
+          path: ${{ steps.artifact-paths.outputs.paths }}
+          if-no-files-found: error
