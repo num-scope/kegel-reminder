@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 39 36% 92%;
+    --foreground: 32 30% 10%;
+    --card: 39 62% 96%;
+    --card-foreground: 32 30% 10%;
+    --popover: 39 62% 96%;
+    --popover-foreground: 32 30% 10%;
+    --primary: 38 91% 55%;
+    --primary-foreground: 38 72% 9%;
+    --secondary: 38 34% 88%;
+    --secondary-foreground: 30 22% 18%;
+    --muted: 38 28% 88%;
+    --muted-foreground: 30 10% 43%;
+    --accent: 38 42% 86%;
+    --accent-foreground: 30 28% 13%;
+    --destructive: 3 72% 45%;
+    --destructive-foreground: 35 60% 98%;
+    --border: 34 18% 76%;
+    --input: 34 18% 76%;
+    --ring: 38 91% 55%;
+    --radius: 0.875rem;
+
+    font-family:
+      "Avenir Next", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei",
+      "Noto Sans CJK SC", sans-serif;
+    font-synthesis: none;
+    text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgba(245, 166, 35, 0.24);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  * {
+    scrollbar-color: rgba(92, 67, 36, 0.28) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(92, 67, 36, 0.24);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+}
+
+@layer components {
+  .admin-surface {
+    background:
+      radial-gradient(circle at 18% 8%, rgba(245, 166, 35, 0.11), transparent 28rem),
+      linear-gradient(180deg, #f4ecdf 0%, #e8dccb 100%);
+  }
+
+  .admin-app-shell {
+    background: hsl(var(--card));
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .admin-reveal {
+    animation: admin-reveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes admin-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-reveal {
+    animation: none;
+  }
+}

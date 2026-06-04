@@ -1,0 +1,196 @@
+use anyhow::{Context, Result};
+use chrono::{Datelike, Local, Timelike, Weekday};
+use parking_lot::RwLock;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Background {
+    pub kind: String,
+    pub value: String,
+}
+
+impl Default for Background {
+    fn default() -> Self {
+        Self {
+            kind: "color".into(),
+            value: "rgba(0,0,0,0.85)".into(),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(default)]
+#[serde(rename_all = "camelCase")]
+pub struct AppConfig {
+    pub interval_secs: u64,
+    pub hold_secs: u32,
+    pub message: String,
+    pub text_color: String,
+    pub background: Background,
+    pub skip_processes: Vec<String>,
+    pub autostart: bool,
+    pub hide_dock_icon_on_close: bool,
+    pub paused: bool,
+    /// 主题配色：light | dark | system
+    pub theme: String,
+    pub working_hours_enabled: bool,
+    pub work_start_minute: u16,
+    pub work_end_minute: u16,
+    pub work_days: [bool; 7],
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            interval_secs: 30 * 60,
+            hold_secs: 60,
+            message: "提肛时间到".into(),
+            text_color: "#ffffff".into(),
+            background: Background::default(),
+            skip_processes: vec![],
+            autostart: false,
+            hide_dock_icon_on_close: false,
+            paused: false,
+            theme: "system".into(),
+            working_hours_enabled: false,
+            work_start_minute: 9 * 60,
+            work_end_minute: 18 * 60,
+            work_days: [true, true, true, true, true, false, false],
+        }
+    }
+}
+
+impl AppConfig {
+    pub const INTERVAL_MIN_SECS: u64 = 30 * 60;
+    pub const INTERVAL_MAX_SECS: u64 = 2 * 60 * 60;
+    pub const HOLD_MIN_SECS: u32 = 30;
+    pub const HOLD_MAX_SECS: u32 = 300;
+
+    pub fn sanitize(mut self) -> Self {
+        self.interval_secs = self
+            .interval_secs
+            .clamp(Self::INTERVAL_MIN_SECS, Self::INTERVAL_MAX_SECS);
+        self.hold_secs = self
+            .hold_secs
+            .clamp(Self::HOLD_MIN_SECS, Self::HOLD_MAX_SECS);
+        if !matches!(self.theme.as_str(), "light" | "dark" | "system") {
+            self.theme = "system".into();
+        }
+        self.work_start_minute = self.work_start_minute.min(23 * 60 + 59);
+        self.work_end_minute = self.work_end_minute.min(23 * 60 + 59);
+        if self.work_start_minute >= self.work_end_minute {
+            self.work_start_minute = 9 * 60;
+            self.work_end_minute = 18 * 60;
+        }
+        self.skip_processes = self
+            .skip_processes
+            .into_iter()
+            .map(|s| s.trim().to_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        self
+    }
+
+    pub fn seconds_until_working_window(&self) -> Option<u64> {
+        if !self.working_hours_enabled {
+            return None;
+        }
+        if self.work_days.iter().all(|enabled| !enabled) {
+            return Some(365 * 24 * 60 * 60);
+        }
+
+        let now = Local::now();
+        let weekday = weekday_index(now.weekday());
+        let current_minute = (now.hour() * 60 + now.minute()) as i64;
+        let start = i64::from(self.work_start_minute);
+        let end = i64::from(self.work_end_minute);
+
+        if self.work_days[weekday] && current_minute >= start && current_minute < end {
+            return None;
+        }
+
+        let current_week_minute = weekday as i64 * 24 * 60 + current_minute;
+        for offset in 0..=7 {
+            let day = (weekday + offset) % 7;
+            if !self.work_days[day] {
+                continue;
+            }
+            let candidate = weekday as i64 * 24 * 60 + offset as i64 * 24 * 60 + start;
+            if candidate <= current_week_minute {
+                continue;
+            }
+            let seconds = (candidate - current_week_minute) * 60 - i64::from(now.second());
+            return Some(seconds.max(0) as u64);
+        }
+
+        Some(365 * 24 * 60 * 60)
+    }
+}
+
+fn weekday_index(weekday: Weekday) -> usize {
+    match weekday {
+        Weekday::Mon => 0,
+        Weekday::Tue => 1,
+        Weekday::Wed => 2,
+        Weekday::Thu => 3,
+        Weekday::Fri => 4,
+        Weekday::Sat => 5,
+        Weekday::Sun => 6,
+    }
+}
+
+#[derive(Clone)]
+pub struct ConfigStore {
+    path: PathBuf,
+    state: Arc<RwLock<AppConfig>>,
+}
+
+impl ConfigStore {
+    pub fn load_or_default(path: PathBuf) -> Result<Self> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).context("创建配置目录失败")?;
+        }
+        let cfg = if path.exists() {
+            let raw = std::fs::read_to_string(&path).context("读取配置失败")?;
+            serde_json::from_str::<AppConfig>(&raw)
+                .unwrap_or_default()
+                .sanitize()
+        } else {
+            AppConfig::default()
+        };
+        Ok(Self {
+            path,
+            state: Arc::new(RwLock::new(cfg)),
+        })
+    }
+
+    pub fn get(&self) -> AppConfig {
+        self.state.read().clone()
+    }
+
+    pub fn replace(&self, next: AppConfig) -> Result<AppConfig> {
+        let next = next.sanitize();
+        *self.state.write() = next.clone();
+        self.persist(&next)?;
+        Ok(next)
+    }
+
+    pub fn mutate<F: FnOnce(&mut AppConfig)>(&self, f: F) -> Result<AppConfig> {
+        let mut g = self.state.write();
+        f(&mut g);
+        let snap = g.clone().sanitize();
+        *g = snap.clone();
+        drop(g);
+        self.persist(&snap)?;
+        Ok(snap)
+    }
+
+    fn persist(&self, cfg: &AppConfig) -> Result<()> {
+        let raw = serde_json::to_string_pretty(cfg)?;
+        std::fs::write(&self.path, raw).context("写入配置失败")?;
+        Ok(())
+    }
+}

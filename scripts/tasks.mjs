@@ -1,0 +1,104 @@
+import { spawnSync } from "node:child_process";
+
+const formatCommands = [
+  ["pnpm", ["exec", "oxfmt"]],
+  ["cargo", ["fmt", "--manifest-path", "src-tauri/Cargo.toml", "--all"]],
+];
+
+const formatCheckCommands = [
+  ["pnpm", ["exec", "oxfmt", "--check"]],
+  ["cargo", ["fmt", "--manifest-path", "src-tauri/Cargo.toml", "--all", "--", "--check"]],
+];
+
+const lintCommands = [["pnpm", ["exec", "oxlint"]]];
+
+const desktopBuildCommands = [
+  ["pnpm", ["exec", "vite", "build", "--config", "apps/desktop/vite.config.ts"]],
+];
+
+const licenseAdminFrontendBuildCommands = [
+  ["pnpm", ["exec", "vite", "build", "--config", "apps/license-admin/vite.config.ts"]],
+];
+
+const licenseAdminFrontendRunCommands = [
+  ["pnpm", ["exec", "vite", "--config", "apps/license-admin/vite.config.ts"]],
+];
+
+const licenseAdminServerBuildCommands = [
+  [
+    "go",
+    [
+      "build",
+      "-o",
+      "dist-license-admin/license-admin-server",
+      "./packages/license-admin-server/cmd/server",
+    ],
+  ],
+];
+
+const licenseAdminBuildCommands = [
+  ...licenseAdminFrontendBuildCommands,
+  ...licenseAdminServerBuildCommands,
+];
+
+const licenseAdminServerRunCommands = [
+  ["go", ["run", "./packages/license-admin-server/cmd/server"]],
+];
+
+const licenseAdminServerCheckCommands = [["go", ["test", "./packages/license-admin-server/..."]]];
+
+const cargoCheckCommands = [["cargo", ["check", "--manifest-path", "src-tauri/Cargo.toml"]]];
+
+const commandGroups = {
+  format: formatCommands,
+  "format-check": formatCheckCommands,
+  lint: lintCommands,
+  build: desktopBuildCommands,
+  "license-admin-web": licenseAdminFrontendRunCommands,
+  "license-admin-web-build": licenseAdminFrontendBuildCommands,
+  "license-admin-server": licenseAdminServerRunCommands,
+  "license-admin-server-build": licenseAdminServerBuildCommands,
+  "license-admin-build": licenseAdminBuildCommands,
+  "license-admin-server-check": licenseAdminServerCheckCommands,
+  check: [
+    ...formatCheckCommands,
+    ...lintCommands,
+    ...desktopBuildCommands,
+    ...licenseAdminBuildCommands,
+    ...licenseAdminServerCheckCommands,
+    ...cargoCheckCommands,
+  ],
+  "release-check": [
+    ["node", ["scripts/version.mjs", "check"]],
+    ...formatCheckCommands,
+    ...lintCommands,
+    ...desktopBuildCommands,
+    ...licenseAdminBuildCommands,
+    ...licenseAdminServerCheckCommands,
+    ...cargoCheckCommands,
+  ],
+};
+
+const task = process.argv[2];
+const commands = commandGroups[task];
+
+if (!commands) {
+  console.error(`Unknown task: ${task || "(empty)"}`);
+  console.error(`Available tasks: ${Object.keys(commandGroups).join(", ")}`);
+  process.exit(1);
+}
+
+for (const [command, args, options = {}] of commands) {
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      ...options.env,
+    },
+  });
+
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
+}

@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.license/
+.codegraph/
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Local previews
+tmp/
+_temp/
+
+# Build outputs
+dist/
+dist-ssr/
+dist-license-admin/
+*.local
+*.tsbuildinfo
+
+# Tauri build
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

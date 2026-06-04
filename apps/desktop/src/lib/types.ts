@@ -1,0 +1,87 @@
+export type BackgroundKind = "color" | "image";
+
+export interface Background {
+  kind: BackgroundKind;
+  /** color: #RRGGBB / rgba(...) ; image: 本地图片地址 */
+  value: string;
+}
+
+export type ThemeMode = "light" | "dark" | "system";
+
+export interface AppConfig {
+  /** 两次提醒之间的间隔（秒） */
+  intervalSecs: number;
+  /** 单次提肛倒计时时长（秒） */
+  holdSecs: number;
+  /** 提示文字 */
+  message: string;
+  /** 文字颜色 */
+  textColor: string;
+  /** 提示背景 */
+  background: Background;
+  /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
+  skipProcesses: string[];
+  /** 开机自动启动 */
+  autostart: boolean;
+  /** 主窗口隐藏到托盘后隐藏 macOS Dock 图标 */
+  hideDockIconOnClose: boolean;
+  /** 暂停 */
+  paused: boolean;
+  /** 主题配色 */
+  theme: ThemeMode;
+  /** 是否只在指定工作时段提醒 */
+  workingHoursEnabled: boolean;
+  /** 工作时段开始，按当天第几分钟计算 */
+  workStartMinute: number;
+  /** 工作时段结束，按当天第几分钟计算 */
+  workEndMinute: number;
+  /** 工作日开关，顺序为周一到周日 */
+  workDays: boolean[];
+}
+
+export type LicenseState = "trial" | "expired" | "licensed" | "clockTampered";
+
+export interface LicenseInfo {
+  licenseId: string;
+  keyId?: string | null;
+  email?: string | null;
+  plan: string;
+  issuedAt: number;
+  expiresAt?: number | null;
+  machineCode?: string | null;
+}
+
+export interface LicenseStatus {
+  state: LicenseState;
+  trialStartedAt: number;
+  trialEndsAt: number;
+  trialRemainingSecs: number;
+  machineCode: string;
+  license?: LicenseInfo | null;
+}
+
+/** 提醒间隔范围（分钟） */
+export const INTERVAL_MIN_MIN = 30;
+export const INTERVAL_MAX_MIN = 120;
+/** 倒计时范围（秒） */
+export const HOLD_MIN_SECS = 30;
+export const HOLD_MAX_SECS = 300;
+/** 超过此秒数提示「时间偏长」 */
+export const HOLD_WARN_SECS = 120;
+
+export const DEFAULT_CONFIG: AppConfig = {
+  intervalSecs: 30 * 60,
+  holdSecs: 60,
+  message: "提肛时间到",
+  textColor: "#ffffff",
+  background: { kind: "color", value: "rgba(0,0,0,0.85)" },
+  skipProcesses: [],
+  autostart: false,
+  hideDockIconOnClose: false,
+  paused: false,
+  theme: "system",
+  workingHoursEnabled: false,
+  workStartMinute: 9 * 60,
+  workEndMinute: 18 * 60,
+  workDays: [true, true, true, true, true, false, false],
+};

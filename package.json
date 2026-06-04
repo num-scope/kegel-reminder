@@ -1,0 +1,58 @@
+{
+  "name": "kegel-reminder",
+  "version": "0.0.1",
+  "private": true,
+  "description": "提肛了吗 - 跨平台桌面提醒",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config apps/desktop/vite.config.ts",
+    "build": "node scripts/tasks.mjs build",
+    "format": "node scripts/tasks.mjs format",
+    "check": "node scripts/tasks.mjs check",
+    "release:check": "node scripts/tasks.mjs release-check",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "admin:web:dev": "node scripts/tasks.mjs license-admin-web",
+    "admin:web:build": "node scripts/tasks.mjs license-admin-web-build",
+    "admin:server:dev": "node scripts/tasks.mjs license-admin-server",
+    "admin:server:build": "node scripts/tasks.mjs license-admin-server-build",
+    "version:set": "node scripts/version.mjs set",
+    "version:check": "node scripts/version.mjs check"
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.2",
+    "@radix-ui/react-label": "^2.1.0",
+    "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-slot": "^1.1.0",
+    "@radix-ui/react-switch": "^1.1.1",
+    "@tauri-apps/api": "^2.1.1",
+    "@tauri-apps/plugin-autostart": "^2.0.1",
+    "@tauri-apps/plugin-dialog": "^2.7.1",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^3.8.1",
+    "tailwind-merge": "^2.5.4",
+    "tailwindcss-animate": "^1.0.7"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0",
+    "@types/node": "^22.12.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.0.2",
+    "autoprefixer": "^10.4.20",
+    "oxfmt": "^0.53.0",
+    "oxlint": "^1.68.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3",
+    "vite": "^8.0.16"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

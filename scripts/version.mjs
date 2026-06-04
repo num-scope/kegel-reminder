@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+import { readFile, writeFile } from "node:fs/promises";
+
+const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const files = {
+  packageJson: "package.json",
+  tauriConfig: "src-tauri/tauri.conf.json",
+  cargoToml: "src-tauri/Cargo.toml",
+};
+
+function usage() {
+  console.log(`Usage:
+  pnpm version:set <version>
+  pnpm version:check
+
+Examples:
+  pnpm version:set 0.2.0
+  pnpm version:set 1.0.0-beta.1`);
+}
+
+function parseArgs(argv) {
+  const [command, version] = argv;
+  if (!command || command === "--help" || command === "-h") {
+    return { help: true };
+  }
+  if (command === "check") {
+    return { command };
+  }
+  if (command === "set") {
+    return { command, version };
+  }
+  return { invalid: true };
+}
+
+async function readJson(path) {
+  return JSON.parse(await readFile(path, "utf8"));
+}
+
+async function readVersions() {
+  const packageJson = await readJson(files.packageJson);
+  const tauriConfig = await readJson(files.tauriConfig);
+  const cargoToml = await readFile(files.cargoToml, "utf8");
+  const cargoMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
+  if (!cargoMatch) {
+    throw new Error(`${files.cargoToml} missing package version`);
+  }
+  return {
+    [files.packageJson]: packageJson.version,
+    [files.tauriConfig]: tauriConfig.version,
+    [files.cargoToml]: cargoMatch[1],
+  };
+}
+
+async function checkVersions() {
+  const versions = await readVersions();
+  const unique = new Set(Object.values(versions));
+  for (const [file, version] of Object.entries(versions)) {
+    console.log(`${file}: ${version}`);
+  }
+  if (unique.size !== 1) {
+    throw new Error("version mismatch");
+  }
+  console.log(`All versions match: ${[...unique][0]}`);
+}
+
+async function setVersion(version) {
+  if (!VERSION_RE.test(version)) {
+    throw new Error(`Invalid semver version: ${version}`);
+  }
+
+  const packageJson = await readJson(files.packageJson);
+  packageJson.version = version;
+  await writeFile(files.packageJson, `${JSON.stringify(packageJson, null, 2)}\n`);
+
+  const tauriConfig = await readJson(files.tauriConfig);
+  tauriConfig.version = version;
+  await writeFile(files.tauriConfig, `${JSON.stringify(tauriConfig, null, 2)}\n`);
+
+  const cargoToml = await readFile(files.cargoToml, "utf8");
+  const nextCargoToml = cargoToml.replace(/^version\s*=\s*"[^"]+"/m, `version = "${version}"`);
+  if (nextCargoToml === cargoToml) {
+    throw new Error(`${files.cargoToml} missing package version`);
+  }
+  await writeFile(files.cargoToml, nextCargoToml);
+
+  console.log(`Version set to ${version}`);
+}
+
+const args = parseArgs(process.argv.slice(2));
+try {
+  if (args.help) {
+    usage();
+  } else if (args.invalid) {
+    usage();
+    process.exitCode = 1;
+  } else if (args.command === "check") {
+    await checkVersions();
+  } else if (args.command === "set") {
+    if (!args.version) {
+      throw new Error("Missing version");
+    }
+    await setVersion(args.version);
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
