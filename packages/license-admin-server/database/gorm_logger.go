@@ -3,10 +3,10 @@ package database
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
-	"go.uber.org/zap"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
@@ -34,21 +34,21 @@ func (l zapGormLogger) LogMode(level gormlogger.LogLevel) gormlogger.Interface {
 // Info 记录 GORM info 日志
 func (l zapGormLogger) Info(ctx context.Context, msg string, args ...interface{}) {
 	if l.level >= gormlogger.Info {
-		applogger.Sugared().Infof(msg, args...)
+		applogger.Infof(msg, args...)
 	}
 }
 
 // Warn 记录 GORM warn 日志
 func (l zapGormLogger) Warn(ctx context.Context, msg string, args ...interface{}) {
 	if l.level >= gormlogger.Warn {
-		applogger.Sugared().Warnf(msg, args...)
+		applogger.Warnf(msg, args...)
 	}
 }
 
 // Error 记录 GORM error 日志
 func (l zapGormLogger) Error(ctx context.Context, msg string, args ...interface{}) {
 	if l.level >= gormlogger.Error {
-		applogger.Sugared().Errorf(msg, args...)
+		applogger.Errorf(msg, args...)
 	}
 }
 
@@ -58,23 +58,19 @@ func (l zapGormLogger) Trace(ctx context.Context, begin time.Time, fc func() (st
 		return
 	}
 	elapsed := time.Since(begin)
-	fields := []zap.Field{zap.Duration("elapsed", elapsed)}
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) && l.level >= gormlogger.Error {
 		sql, rows := fc()
-		fields = append(fields, zap.String("sql", sql), zap.Int64("rows", rows), zap.Error(err))
-		applogger.Error("gorm query failed", fields...)
+		applogger.GormSQL("ERROR", "SQL ERROR", elapsed, rows, sql, err)
 		return
 	}
 	if elapsed > l.slowThreshold && l.level >= gormlogger.Warn {
 		sql, rows := fc()
-		fields = append(fields, zap.String("sql", sql), zap.Int64("rows", rows))
-		applogger.Warn("gorm slow query", fields...)
+		applogger.GormSQL("WARN", fmt.Sprintf("SLOW SQL >= %s", l.slowThreshold), elapsed, rows, sql, nil)
 		return
 	}
 	if l.level >= gormlogger.Info {
 		sql, rows := fc()
-		fields = append(fields, zap.String("sql", sql), zap.Int64("rows", rows))
-		applogger.Info("gorm query", fields...)
+		applogger.GormSQL("INFO", "SQL", elapsed, rows, sql, nil)
 	}
 }
 
