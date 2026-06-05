@@ -98,7 +98,12 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-推送 `v*` tag 后，GitHub Actions 会构建 Linux / Windows / macOS 安装包，并上传到 Cloudflare R2
+推送 `v*` tag 后会自动执行完整发布链路：
+
+- `Build Release`：构建 Linux / Windows / macOS 安装包，并上传为临时 Artifacts
+- `Release`：构建成功后自动上传安装包到 Cloudflare R2，并创建 GitHub Release 记录
+
+如果 R2 上传或 GitHub Release 创建失败，只需要手动重跑 `Release`，填写 `Build Release run id` 和 tag，不需要重新构建安装包
 安装包文件名统一为 `kegel-reminder-版本-平台-架构.后缀`
 
 macOS 安装包暂未签名，首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：

@@ -1,260 +1,101 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_run:
+    workflows:
+      - Build Release
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build Release run id"
+        required: true
+      tag:
+        description: "Release tag, for example v0.0.1"
+        required: true
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
-  release:
-    name: Release ${{ matrix.name }}
-    runs-on: ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux-x64
-            platform: ubuntu-latest
-            os: linux
-            arch: x64
-            args: ""
-            rust_target: ""
-          - name: windows-x64
-            platform: windows-latest
-            os: windows
-            arch: x64
-            args: "--bundles nsis"
-            rust_target: ""
-          - name: macos-intel
-            platform: macos-15-intel
-            os: macos
-            arch: x64
-            args: --target x86_64-apple-darwin --no-sign
-            rust_target: x86_64-apple-darwin
-          - name: macos-apple-silicon
-            platform: macos-latest
-            os: macos
-            arch: arm64
-            args: --target aarch64-apple-darwin --no-sign
-            rust_target: aarch64-apple-darwin
-
+  upload:
+    name: Upload to R2
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.context.outputs.tag_name }}
     steps:
+      - name: Resolve build context
+        id: context
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_RUN_ID: ${{ inputs.run_id }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            BUILD_RUN_ID="$DISPATCH_RUN_ID"
+            TAG_NAME="$DISPATCH_TAG"
+          else
+            BUILD_RUN_ID="$WORKFLOW_RUN_ID"
+            TAG_NAME="$WORKFLOW_RUN_TAG"
+          fi
+          : "${BUILD_RUN_ID:?Missing Build Release run id}"
+          : "${TAG_NAME:?Missing release tag}"
+          echo "build_run_id=$BUILD_RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 11
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Check version consistency
-        run: node scripts/version.mjs check ${{ github.ref_name }}
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install Rust target
-        if: matrix.rust_target != ''
-        run: rustup target add ${{ matrix.rust_target }}
-
-      - name: Cache Rust dependencies
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-          shared-key: release-${{ matrix.name }}
-
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Prepare environment config
-        run: cp .env.example .env
-
-      - name: Build release assets
-        id: tauri-build
-        uses: tauri-apps/tauri-action@v0
-        with:
-          tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
-
-      - name: Prepare artifact paths
-        id: artifact-paths
-        shell: bash
+      - name: Download build artifacts
         env:
-          ARTIFACT_PATHS: ${{ steps.tauri-build.outputs.artifactPaths }}
-        run: |
-          node <<'NODE' >> "$GITHUB_OUTPUT"
-          const paths = JSON.parse(process.env.ARTIFACT_PATHS || "[]");
-          if (paths.length === 0) {
-            throw new Error("No Tauri artifacts were found");
-          }
-          console.log("paths<<EOF");
-          console.log(paths.join("\n"));
-          console.log("EOF");
-          NODE
-
-      - name: Upload temporary artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: kegel-reminder-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}
-          path: ${{ steps.artifact-paths.outputs.paths }}
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    name: Publish to Cloudflare R2
-    needs: release
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download release artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_RUN_ID: ${{ steps.context.outputs.build_run_id }}
+        run: gh run download "$BUILD_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts
 
       - name: Prepare release metadata
         env:
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ steps.context.outputs.tag_name }}
           PUBLIC_URL: ${{ secrets.CLOUDFLARE_R2_PUBLIC_URL }}
-        run: |
-          node <<'NODE'
-          const { createHash } = require("node:crypto");
-          const { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } = require("node:fs");
-          const { basename, dirname, extname, join } = require("node:path");
-
-          const tag = process.env.TAG_NAME;
-          const version = tag.replace(/^v/, "");
-          const publicUrl = (process.env.PUBLIC_URL || "").replace(/\/+$/, "");
-          if (!tag || !version) {
-            throw new Error("Missing tag name");
-          }
-          if (!publicUrl) {
-            throw new Error("Missing CLOUDFLARE_R2_PUBLIC_URL secret");
-          }
-
-          const compoundSuffixes = [".app.tar.gz.sig", ".pkg.tar.zst", ".app.tar.gz", ".tar.gz"];
-
-          function walk(dir) {
-            return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-              const path = join(dir, entry.name);
-              return entry.isDirectory() ? walk(path) : [path];
-            });
-          }
-
-          function fileSuffix(path) {
-            for (const suffix of compoundSuffixes) {
-              if (path.endsWith(suffix)) {
-                return suffix;
-              }
-            }
-            return extname(path);
-          }
-
-          function artifactTarget(artifactName) {
-            const prefix = `kegel-reminder-${tag}-`;
-            const value = artifactName.startsWith(prefix) ? artifactName.slice(prefix.length) : artifactName;
-            const [platform, arch] = value.split("-");
-            if (!platform || !arch) {
-              throw new Error(`Invalid artifact name: ${artifactName}`);
-            }
-            return { platform, arch };
-          }
-
-          const files = walk("artifacts").filter((path) => !basename(path).startsWith("."));
-          if (files.length === 0) {
-            throw new Error("No release artifacts were downloaded");
-          }
-
-          const releaseDir = join("release-upload", "releases", tag);
-          mkdirSync(releaseDir, { recursive: true });
-
-          const used = new Set();
-          const assets = files.map((source) => {
-            const artifactName = source.split(/[\\/]/)[1] || "unknown";
-            const { platform, arch } = artifactTarget(artifactName);
-            const suffix = fileSuffix(source);
-            let filename = `kegel-reminder-${version}-${platform}-${arch}${suffix}`;
-            for (let index = 2; used.has(filename); index += 1) {
-              filename = `kegel-reminder-${version}-${platform}-${arch}-${index}${suffix}`;
-            }
-            used.add(filename);
-
-            const target = join(releaseDir, filename);
-            mkdirSync(dirname(target), { recursive: true });
-            copyFileSync(source, target);
-            const content = readFileSync(target);
-            const sha256 = createHash("sha256").update(content).digest("hex");
-            const size = statSync(target).size;
-            return {
-              platform,
-              arch,
-              file: filename,
-              size,
-              sha256,
-              url: `${publicUrl}/releases/${tag}/${filename}`,
-            };
-          }).sort((a, b) => `${a.platform}-${a.arch}-${a.file}`.localeCompare(`${b.platform}-${b.arch}-${b.file}`));
-
-          const manifest = {
-            version,
-            tag,
-            releasedAt: new Date().toISOString(),
-            assets,
-          };
-          writeFileSync(join(releaseDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-          writeFileSync(join("release-upload", "latest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-          writeFileSync(
-            join(releaseDir, "checksums.txt"),
-            `${assets.map((asset) => `${asset.sha256}  ${asset.file}`).join("\n")}\n`,
-          );
-          NODE
-
-      - name: Configure R2 credentials
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          aws-access-key-id: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
-          aws-region: auto
+        run: node scripts/prepare-release-upload.mjs
 
       - name: Upload release assets to R2
         env:
           R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: true
         run: |
           : "${R2_ACCOUNT_ID:?Missing CLOUDFLARE_R2_ACCOUNT_ID secret}"
           : "${R2_BUCKET:?Missing CLOUDFLARE_R2_BUCKET secret}"
+          : "${AWS_ACCESS_KEY_ID:?Missing CLOUDFLARE_R2_ACCESS_KEY_ID secret}"
+          : "${AWS_SECRET_ACCESS_KEY:?Missing CLOUDFLARE_R2_SECRET_ACCESS_KEY secret}"
           aws s3 sync release-upload "s3://${R2_BUCKET}" \
             --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
-  github-release:
+  release:
     name: Create GitHub Release
-    needs: publish
+    needs: upload
     runs-on: ubuntu-latest
+    env:
+      TAG_NAME: ${{ needs.upload.outputs.tag_name }}
     steps:
       - name: Create release record
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$TAG_NAME" \
-            --title "$TAG_NAME" \
-            --generate-notes
+          : "${TAG_NAME:?Missing release tag}"
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG_NAME already exists"
+          else
+            gh release create "$TAG_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG_NAME" \
+              --generate-notes
+          fi
