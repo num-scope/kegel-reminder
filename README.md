@@ -79,6 +79,8 @@ pnpm version:check
 pnpm release:check
 ```
 
+发布 tag 必须与项目版本一致，例如项目版本为 `0.2.0` 时只能发布 `v0.2.0`
+
 发布：
 
 ```bash
@@ -91,14 +93,16 @@ git push origin v0.2.0
 macOS 安装包暂未签名，首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：
 
 ```bash
-xattr -cr /Applications/提肛了吗.app
+xattr -cr "/Applications/Kegel Reminder.app"
 ```
+
+当前版本未集成自动更新，新版本需要重新下载安装包覆盖安装
 
 ## 配置文件
 
-- macOS：`~/Library/Application Support/io.github.kegel-reminder/config.json`
-- Linux：`~/.config/io.github.kegel-reminder/config.json`
-- Windows：`%APPDATA%\io.github.kegel-reminder\config.json`
+- macOS：`~/Library/Application Support/com.wu-clan.kegel-reminder/config.json`
+- Linux：`~/.config/com.wu-clan.kegel-reminder/config.json`
+- Windows：`%APPDATA%\com.wu-clan.kegel-reminder\config.json`
 - 授权信息同目录保存为 `license.json`
 
 ## 已知限制
@@ -106,6 +110,8 @@ xattr -cr /Applications/提肛了吗.app
 - Linux Wayland 下无法可靠枚举前台进程，白名单跳过可能不可用
 - macOS 独立 Space 的全屏应用可能无法被覆盖窗口压住
 - 系统级强制退出、任务管理器结束进程等不在拦截范围内
+- macOS 安装包暂未签名，首次打开需要按上方命令移除隔离属性
+- License Key 支持离线使用，但不包含在线吊销和自动更新授权状态
 
 ## 许可
 

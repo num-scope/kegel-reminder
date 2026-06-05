@@ -11,23 +11,24 @@ const files = {
 function usage() {
   console.log(`Usage:
   pnpm version:set <version>
-  pnpm version:check
+  pnpm version:check [v<version>]
 
 Examples:
   pnpm version:set 0.2.0
-  pnpm version:set 1.0.0-beta.1`);
+  pnpm version:set 1.0.0-beta.1
+  pnpm version:check v0.2.0`);
 }
 
 function parseArgs(argv) {
-  const [command, version] = argv;
+  const [command, value] = argv;
   if (!command || command === "--help" || command === "-h") {
     return { help: true };
   }
   if (command === "check") {
-    return { command };
+    return { command, tag: value };
   }
   if (command === "set") {
-    return { command, version };
+    return { command, version: value };
   }
   return { invalid: true };
 }
@@ -60,7 +61,29 @@ async function checkVersions() {
   if (unique.size !== 1) {
     throw new Error("version mismatch");
   }
-  console.log(`All versions match: ${[...unique][0]}`);
+  const version = [...unique][0];
+  console.log(`All versions match: ${version}`);
+  return version;
+}
+
+function normalizeTag(value) {
+  const tag = (value || "").trim();
+  if (!tag) {
+    return "";
+  }
+  return tag.startsWith("refs/tags/") ? tag.slice("refs/tags/".length) : tag;
+}
+
+function checkTagVersion(tagValue, version) {
+  const tag = normalizeTag(tagValue);
+  if (!tag) {
+    return;
+  }
+  const expected = `v${version}`;
+  if (tag !== expected) {
+    throw new Error(`tag version mismatch: expected ${expected}, got ${tag}`);
+  }
+  console.log(`Tag matches version: ${tag}`);
 }
 
 async function setVersion(version) {
@@ -94,7 +117,8 @@ try {
     usage();
     process.exitCode = 1;
   } else if (args.command === "check") {
-    await checkVersions();
+    const version = await checkVersions();
+    checkTagVersion(args.tag || process.env.GITHUB_REF_NAME || "", version);
   } else if (args.command === "set") {
     if (!args.version) {
       throw new Error("Missing version");

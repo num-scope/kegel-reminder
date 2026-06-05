@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "提肛了吗",
+  "productName": "Kegel Reminder",
   "version": "0.0.1",
-  "identifier": "io.github.kegel-reminder",
+  "identifier": "com.wu-clan.kegel-reminder",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",

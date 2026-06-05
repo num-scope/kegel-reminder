@@ -58,7 +58,7 @@ jobs:
         run: cp .env.example .env
 
       - name: Check version consistency
-        run: pnpm version:check
+        run: pnpm version:check ${{ github.ref_name }}
 
       - name: Check project
         run: pnpm check
