@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, type FormEvent, useCallback, useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { AppShell, type PageKey } from "./components/AppShell";
 import { Button } from "./components/ui/button";
@@ -7,15 +7,20 @@ import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { api, clearAdminToken, setAdminToken } from "./lib/api";
 import type { AdminUser, Analytics, AuthStatus, Bootstrap, LoginResult } from "./lib/types";
-import { Dashboard } from "./pages/Dashboard";
-import { IssueLicense } from "./pages/IssueLicense";
-import { Keys } from "./pages/Keys";
-import { Records } from "./pages/Records";
-import { Users } from "./pages/Users";
 
 type AuthMode = "loading" | "setup" | "login" | "ready";
 
 const emptyAuthForm = { email: "", username: "", password: "" };
+
+const Dashboard = lazy(() =>
+  import("./pages/Dashboard").then((mod) => ({ default: mod.Dashboard })),
+);
+const IssueLicense = lazy(() =>
+  import("./pages/IssueLicense").then((mod) => ({ default: mod.IssueLicense })),
+);
+const Keys = lazy(() => import("./pages/Keys").then((mod) => ({ default: mod.Keys })));
+const Records = lazy(() => import("./pages/Records").then((mod) => ({ default: mod.Records })));
+const Users = lazy(() => import("./pages/Users").then((mod) => ({ default: mod.Users })));
 
 /** 授权后台入口，负责登录态、初始化数据和页面切换 */
 export default function App() {
@@ -161,15 +166,17 @@ export default function App() {
 
   return (
     <AppShell page={page} onPageChange={setPage} user={user} onLogout={logout}>
-      {page === "dashboard" && <Dashboard boot={boot} analytics={analytics} />}
-      {page === "issue" && (
-        <IssueLicense defaults={boot.defaults} keyFiles={boot.keys.files} onIssued={refresh} />
-      )}
-      {page === "records" && <Records />}
-      {page === "keys" && (
-        <Keys keyFiles={boot.keys.files} publicKeys={boot.keys.publicKeys} onChanged={refresh} />
-      )}
-      {page === "users" && <Users />}
+      <Suspense fallback={<PageLoadingState />}>
+        {page === "dashboard" && <Dashboard boot={boot} analytics={analytics} />}
+        {page === "issue" && (
+          <IssueLicense defaults={boot.defaults} keyFiles={boot.keys.files} onIssued={refresh} />
+        )}
+        {page === "records" && <Records />}
+        {page === "keys" && (
+          <Keys keyFiles={boot.keys.files} publicKeys={boot.keys.publicKeys} onChanged={refresh} />
+        )}
+        {page === "users" && <Users />}
+      </Suspense>
     </AppShell>
   );
 }
@@ -182,6 +189,15 @@ function LoadingState() {
         加载授权后台中
       </div>
     </main>
+  );
+}
+
+/** 后台页面 chunk 加载时的内容区占位 */
+function PageLoadingState() {
+  return (
+    <div className="grid min-h-[360px] place-items-center rounded-2xl border bg-card/80 text-sm font-semibold text-muted-foreground">
+      加载页面中
+    </div>
   );
 }
 
