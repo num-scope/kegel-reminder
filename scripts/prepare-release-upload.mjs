@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { basename, dirname, extname, join, relative } from "node:path";
 
-const compoundSuffixes = [".app.tar.gz.sig", ".pkg.tar.zst", ".app.tar.gz", ".tar.gz"];
+const releaseSuffixes = [".AppImage", ".deb", ".dmg", ".exe", ".msi", ".pkg.tar.zst", ".rpm"];
 
 function requiredEnv(name) {
   const value = process.env[name];
@@ -28,12 +28,16 @@ function walk(dir) {
 }
 
 function fileSuffix(path) {
-  for (const suffix of compoundSuffixes) {
+  for (const suffix of releaseSuffixes) {
     if (path.endsWith(suffix)) {
       return suffix;
     }
   }
   return extname(path);
+}
+
+function isReleaseAsset(path) {
+  return releaseSuffixes.some((suffix) => path.endsWith(suffix));
 }
 
 function artifactTarget(artifactName, tag) {
@@ -56,7 +60,9 @@ if (!version) {
   throw new Error("Missing tag version");
 }
 
-const files = walk(artifactsDir).filter((path) => !basename(path).startsWith("."));
+const files = walk(artifactsDir).filter(
+  (path) => !basename(path).startsWith(".") && isReleaseAsset(path),
+);
 if (files.length === 0) {
   throw new Error("No release artifacts were found");
 }
