@@ -83,6 +83,14 @@ pnpm release:check
 
 发布 tag 必须与项目版本一致，例如项目版本为 `0.2.0` 时只能发布 `v0.2.0`
 
+发布前需要在 GitHub Actions Secrets 中配置 Cloudflare R2：
+
+- `CLOUDFLARE_R2_ACCOUNT_ID`
+- `CLOUDFLARE_R2_ACCESS_KEY_ID`
+- `CLOUDFLARE_R2_SECRET_ACCESS_KEY`
+- `CLOUDFLARE_R2_BUCKET`
+- `CLOUDFLARE_R2_PUBLIC_URL`
+
 发布：
 
 ```bash
@@ -90,7 +98,8 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-推送 `v*` tag 后，GitHub Actions 会构建 Linux / Windows / macOS 安装包，并上传到 GitHub Release Assets
+推送 `v*` tag 后，GitHub Actions 会构建 Linux / Windows / macOS 安装包，并上传到 Cloudflare R2
+安装包文件名统一为 `kegel-reminder-版本-平台-架构.后缀`
 
 macOS 安装包暂未签名，首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：
 

@@ -82,6 +82,13 @@ const commandGroups = {
 const task = process.argv[2];
 const commands = commandGroups[task];
 
+function commandName(command) {
+  if (process.platform !== "win32") {
+    return command;
+  }
+  return ["npm", "npx", "pnpm", "yarn"].includes(command) ? `${command}.cmd` : command;
+}
+
 if (!commands) {
   console.error(`Unknown task: ${task || "(empty)"}`);
   console.error(`Available tasks: ${Object.keys(commandGroups).join(", ")}`);
@@ -89,9 +96,8 @@ if (!commands) {
 }
 
 for (const [command, args, options = {}] of commands) {
-  const result = spawnSync(command, args, {
+  const result = spawnSync(commandName(command), args, {
     stdio: "inherit",
-    shell: process.platform === "win32",
     env: {
       ...process.env,
       ...options.env,

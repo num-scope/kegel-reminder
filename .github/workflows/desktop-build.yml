@@ -1,4 +1,4 @@
-name: Desktop Build
+name: CI
 
 on:
   push:
@@ -9,16 +9,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     name: Checks
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 11
           run_install: false
@@ -28,6 +32,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -41,7 +46,7 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: packages/license-admin-server/go.mod
-          cache-dependency-path: packages/license-admin-server/go.sum
+          cache: false
 
       - name: Install Linux dependencies
         run: |
@@ -60,99 +65,3 @@ jobs:
 
       - name: Check project
         run: pnpm check
-
-  build:
-    name: Build ${{ matrix.name }}
-    needs: checks
-    runs-on: ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux-x64
-            platform: ubuntu-24.04
-            args: ""
-          - name: windows-x64
-            platform: windows-latest
-            args: "--bundles nsis"
-          - name: macos-intel
-            platform: macos-15-intel
-            args: --target x86_64-apple-darwin --no-sign
-          - name: macos-apple-silicon
-            platform: macos-latest
-            args: --target aarch64-apple-darwin --no-sign
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Cache Rust dependencies
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-          shared-key: desktop-${{ matrix.name }}
-
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-24.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Prepare environment config
-        run: cp .env.example .env
-
-      - name: Build Tauri app
-        id: tauri-build
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tauriScript: pnpm tauri
-          args: ${{ matrix.args }}
-
-      - name: Prepare artifact paths
-        id: artifact-paths
-        shell: bash
-        env:
-          ARTIFACT_PATHS: ${{ steps.tauri-build.outputs.artifactPaths }}
-        run: |
-          node <<'NODE' >> "$GITHUB_OUTPUT"
-          const paths = JSON.parse(process.env.ARTIFACT_PATHS || "[]");
-          if (paths.length === 0) {
-            throw new Error("No Tauri artifacts were found");
-          }
-          console.log("paths<<EOF");
-          console.log(paths.join("\n"));
-          console.log("EOF");
-          NODE
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: kegel-reminder-${{ matrix.name }}
-          path: ${{ steps.artifact-paths.outputs.paths }}
-          if-no-files-found: error
