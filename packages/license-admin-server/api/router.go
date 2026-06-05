@@ -16,7 +16,7 @@ import (
 func NewRouter(cfg config.Config) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery(), middleware.CORS(cfg.WebOrigin))
+	r.Use(middleware.RequestLogger(), gin.Recovery(), middleware.CORS(cfg.WebOrigin))
 
 	registerAPI(r, cfg)
 

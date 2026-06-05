@@ -65,6 +65,8 @@ cp .env.example .env
 - `LICENSE_ADMIN_API_PORT`：后端端口
 - `LICENSE_ADMIN_WEB_HOST`：前端开发服务监听地址
 - `LICENSE_ADMIN_WEB_PORT`：前端开发服务端口
+- `LICENSE_ADMIN_LOG_LEVEL`：后端日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
+- `LICENSE_ADMIN_GORM_LOG_LEVEL`：数据库日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
 - `LICENSE_ADMIN_API_URL`：前端请求 API 的地址，不填时按后端监听地址推导
 
 授权后台可生成 License Key、管理签名密钥、搜索授权记录和查看授权数据分析
