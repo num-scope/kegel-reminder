@@ -100,10 +100,11 @@ async function setVersion(version) {
   await writeFile(files.tauriConfig, `${JSON.stringify(tauriConfig, null, 2)}\n`);
 
   const cargoToml = await readFile(files.cargoToml, "utf8");
-  const nextCargoToml = cargoToml.replace(/^version\s*=\s*"[^"]+"/m, `version = "${version}"`);
-  if (nextCargoToml === cargoToml) {
+  const cargoVersionRe = /^version\s*=\s*"[^"]+"/m;
+  if (!cargoVersionRe.test(cargoToml)) {
     throw new Error(`${files.cargoToml} missing package version`);
   }
+  const nextCargoToml = cargoToml.replace(cargoVersionRe, `version = "${version}"`);
   await writeFile(files.cargoToml, nextCargoToml);
 
   console.log(`Version set to ${version}`);
