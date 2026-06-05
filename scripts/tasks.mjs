@@ -60,6 +60,13 @@ const commandGroups = {
   "license-admin-server-build": licenseAdminServerBuildCommands,
   "license-admin-build": licenseAdminBuildCommands,
   "license-admin-server-check": licenseAdminServerCheckCommands,
+  "ci-check": [
+    ...formatCheckCommands,
+    ...lintCommands,
+    ...desktopBuildCommands,
+    ...licenseAdminBuildCommands,
+    ...licenseAdminServerCheckCommands,
+  ],
   check: [
     ...formatCheckCommands,
     ...lintCommands,

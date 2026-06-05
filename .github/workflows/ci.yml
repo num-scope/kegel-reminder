@@ -37,25 +37,11 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Rust dependencies
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
           go-version-file: packages/license-admin-server/go.mod
           cache: false
-
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -64,4 +50,4 @@ jobs:
         run: cp .env.example .env
 
       - name: Check project
-        run: pnpm check
+        run: node scripts/tasks.mjs ci-check
