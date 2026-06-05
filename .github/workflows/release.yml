@@ -76,7 +76,9 @@ jobs:
           : "${R2_BUCKET:?Missing CLOUDFLARE_R2_BUCKET secret}"
           : "${AWS_ACCESS_KEY_ID:?Missing CLOUDFLARE_R2_ACCESS_KEY_ID secret}"
           : "${AWS_SECRET_ACCESS_KEY:?Missing CLOUDFLARE_R2_SECRET_ACCESS_KEY secret}"
-          aws s3 sync release-upload "s3://${R2_BUCKET}" \
+          aws s3 cp release-upload "s3://${R2_BUCKET}" \
+            --recursive \
+            --no-progress \
             --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
   release:
