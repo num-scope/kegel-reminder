@@ -89,11 +89,25 @@ const commandGroups = {
 const task = process.argv[2];
 const commands = commandGroups[task];
 
-function commandName(command) {
-  if (process.platform !== "win32") {
-    return command;
+function shellArg(value) {
+  const text = String(value);
+  if (/^[\w./:=@+-]+$/.test(text)) {
+    return text;
   }
-  return ["npm", "npx", "pnpm", "yarn"].includes(command) ? `${command}.cmd` : command;
+  return `"${text.replaceAll('"', '\\"')}"`;
+}
+
+function commandInvocation(command, args) {
+  if (process.platform !== "win32") {
+    return { command, args };
+  }
+  if (command !== "pnpm") {
+    return { command, args };
+  }
+  return {
+    command: "cmd.exe",
+    args: ["/d", "/s", "/c", [command, ...args].map(shellArg).join(" ")],
+  };
 }
 
 if (!commands) {
@@ -103,7 +117,8 @@ if (!commands) {
 }
 
 for (const [command, args, options = {}] of commands) {
-  const result = spawnSync(commandName(command), args, {
+  const invocation = commandInvocation(command, args);
+  const result = spawnSync(invocation.command, invocation.args, {
     stdio: "inherit",
     env: {
       ...process.env,
@@ -112,6 +127,9 @@ for (const [command, args, options = {}] of commands) {
   });
 
   if (result.status !== 0) {
+    if (result.error) {
+      console.error(result.error);
+    }
     process.exit(result.status ?? 1);
   }
 }
