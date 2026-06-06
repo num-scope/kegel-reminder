@@ -8,6 +8,8 @@ export default {
     "./apps/desktop/src/**/*.{ts,tsx}",
     "./apps/license-admin/index.html",
     "./apps/license-admin/src/**/*.{ts,tsx}",
+    "./apps/landing/index.html",
+    "./apps/landing/src/**/*.{ts,tsx}",
   ],
   theme: {
     container: {

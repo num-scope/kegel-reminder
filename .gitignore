@@ -17,6 +17,7 @@ _temp/
 dist/
 dist-ssr/
 dist-license-admin/
+dist-landing/
 *.local
 *.tsbuildinfo
 

@@ -20,6 +20,12 @@ const licenseAdminFrontendBuildCommands = [
   ["pnpm", ["exec", "vite", "build", "--config", "apps/license-admin/vite.config.ts"]],
 ];
 
+const landingBuildCommands = [
+  ["pnpm", ["exec", "vite", "build", "--config", "apps/landing/vite.config.ts"]],
+];
+
+const landingRunCommands = [["pnpm", ["exec", "vite", "--config", "apps/landing/vite.config.ts"]]];
+
 const licenseAdminFrontendRunCommands = [
   ["pnpm", ["exec", "vite", "--config", "apps/license-admin/vite.config.ts"]],
 ];
@@ -54,6 +60,8 @@ const commandGroups = {
   "format-check": formatCheckCommands,
   lint: lintCommands,
   build: desktopBuildCommands,
+  "landing:dev": landingRunCommands,
+  "landing:build": landingBuildCommands,
   "license-admin-web": licenseAdminFrontendRunCommands,
   "license-admin-web-build": licenseAdminFrontendBuildCommands,
   "license-admin-server": licenseAdminServerRunCommands,
@@ -64,6 +72,7 @@ const commandGroups = {
     ...formatCheckCommands,
     ...lintCommands,
     ...desktopBuildCommands,
+    ...landingBuildCommands,
     ...licenseAdminBuildCommands,
     ...licenseAdminServerCheckCommands,
   ],
@@ -71,6 +80,7 @@ const commandGroups = {
     ...formatCheckCommands,
     ...lintCommands,
     ...desktopBuildCommands,
+    ...landingBuildCommands,
     ...licenseAdminBuildCommands,
     ...licenseAdminServerCheckCommands,
     ...cargoCheckCommands,
@@ -80,6 +90,7 @@ const commandGroups = {
     ...formatCheckCommands,
     ...lintCommands,
     ...desktopBuildCommands,
+    ...landingBuildCommands,
     ...licenseAdminBuildCommands,
     ...licenseAdminServerCheckCommands,
     ...cargoCheckCommands,

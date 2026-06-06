@@ -97,7 +97,7 @@ const assets = files
       url: `${publicUrl}/releases/${tag}/${filename}`,
     };
   })
-  .sort((a, b) =>
+  .toSorted((a, b) =>
     `${a.platform}-${a.arch}-${a.file}`.localeCompare(`${b.platform}-${b.arch}-${b.file}`),
   );
 

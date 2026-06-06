@@ -17,6 +17,8 @@
     "admin:web:build": "node scripts/tasks.mjs license-admin-web-build",
     "admin:server:dev": "node scripts/tasks.mjs license-admin-server",
     "admin:server:build": "node scripts/tasks.mjs license-admin-server-build",
+    "landing:dev": "node scripts/tasks.mjs landing:dev",
+    "landing:build": "node scripts/tasks.mjs landing:build",
     "version:set": "node scripts/version.mjs set",
     "version:check": "node scripts/version.mjs check"
   },
