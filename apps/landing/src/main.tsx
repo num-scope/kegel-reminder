@@ -23,6 +23,9 @@ type ReleaseManifest = {
   assets: ReleaseAsset[];
 };
 
+const fallbackDownloadBaseUrl = "https://kegel-reminder-downloads.wu-clan.cc";
+const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev";
+
 const fallbackManifest: ReleaseManifest = {
   version: "0.0.1",
   tag: "v0.0.1",
@@ -34,7 +37,7 @@ const fallbackManifest: ReleaseManifest = {
       file: "kegel-reminder-0.0.1-windows-x64.exe",
       size: 0,
       sha256: "",
-      url: "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev/releases/v0.0.1/kegel-reminder-0.0.1-windows-x64.exe",
+      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-windows-x64.exe`,
     },
     {
       platform: "macos",
@@ -42,7 +45,7 @@ const fallbackManifest: ReleaseManifest = {
       file: "kegel-reminder-0.0.1-macos-arm64.dmg",
       size: 0,
       sha256: "",
-      url: "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev/releases/v0.0.1/kegel-reminder-0.0.1-macos-arm64.dmg",
+      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-macos-arm64.dmg`,
     },
     {
       platform: "macos",
@@ -50,7 +53,7 @@ const fallbackManifest: ReleaseManifest = {
       file: "kegel-reminder-0.0.1-macos-x64.dmg",
       size: 0,
       sha256: "",
-      url: "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev/releases/v0.0.1/kegel-reminder-0.0.1-macos-x64.dmg",
+      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-macos-x64.dmg`,
     },
     {
       platform: "linux",
@@ -58,7 +61,7 @@ const fallbackManifest: ReleaseManifest = {
       file: "kegel-reminder-0.0.1-linux-x64.AppImage",
       size: 0,
       sha256: "",
-      url: "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev/releases/v0.0.1/kegel-reminder-0.0.1-linux-x64.AppImage",
+      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-linux-x64.AppImage`,
     },
   ],
 };
@@ -165,8 +168,20 @@ function assetLabel(asset: ReleaseAsset) {
   return "Linux AppImage";
 }
 
+function normalizeReleaseManifest(manifest: ReleaseManifest): ReleaseManifest {
+  return {
+    ...manifest,
+    assets: manifest.assets.map((asset) => ({
+      ...asset,
+      url: asset.url.replace(legacyDownloadBaseUrl, fallbackDownloadBaseUrl),
+    })),
+  };
+}
+
 function useReleaseManifest() {
-  const [manifest, setManifest] = useState<ReleaseManifest>(fallbackManifest);
+  const [manifest, setManifest] = useState<ReleaseManifest>(() =>
+    normalizeReleaseManifest(fallbackManifest),
+  );
   const [synced, setSynced] = useState(false);
 
   useEffect(() => {
@@ -178,7 +193,7 @@ function useReleaseManifest() {
       })
       .then((value) => {
         if (!active) return undefined;
-        setManifest(value);
+        setManifest(normalizeReleaseManifest(value));
         setSynced(true);
         return undefined;
       })
