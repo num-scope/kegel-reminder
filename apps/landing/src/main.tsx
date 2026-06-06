@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Check, Download, ExternalLink, Mail, Moon, Star } from "lucide-react";
+import { Check, Download, Github, Mail, Moon, Sun } from "lucide-react";
 import "./styles.css";
 
 declare const landingReleaseManifestUrl: string;
@@ -87,57 +87,112 @@ const partnerItems = [
   "Linux",
 ];
 
-const featureTabs = [
-  ["可配置提醒内容", "将提示文字设置为起身活动、补水、拉伸、活动肩颈，或任何适合你的健康习惯"],
-  ["工作时段与间隔", "按你的工作节奏设置提醒频率、开始时间和结束时间，避免提醒失控"],
-  ["场景白名单", "会议、演示、游戏或其他专注场景可自动跳过，保持低打扰体验"],
-  ["视觉与状态", "浅色、暗色、跟随系统和倒计时预览，让提醒触发前后都清楚可控"],
+type FeatureKey = "appearance" | "schedule" | "whitelist";
+
+type FeatureTab = {
+  key: FeatureKey;
+  title: string;
+  text: string;
+  image: string;
+  caption: string;
+};
+
+const featureTabs: FeatureTab[] = [
+  {
+    key: "schedule",
+    title: "提醒间隔与工作时段",
+    text: "设置提醒间隔、倒计时、工作时段和生效星期，让提醒只在合适的时间出现",
+    image: "/desktop-reminder-real.png",
+    caption: "真实应用截图：提醒间隔、倒计时、工作时段和生效星期",
+  },
+  {
+    key: "appearance",
+    title: "提示文字与提醒外观",
+    text: "配置提示文字、文字颜色、背景类型和倒计时预览，触发前就能确认实际效果",
+    image: "/desktop-appearance-real.png",
+    caption: "真实应用截图：提示文字、背景类型、颜色值和提醒预览",
+  },
+  {
+    key: "whitelist",
+    title: "白名单降低打扰",
+    text: "将会议、演示、剪辑等应用加入白名单，命中当前应用时自动跳过本次提醒",
+    image: "/desktop-whitelist-real.png",
+    caption: "真实应用截图：白名单按进程名称逐行配置",
+  },
 ];
 
-const productivityItems = ["提醒内容可配置", "工作时段可设定", "白名单降低打扰", "托盘后台运行"];
+const productivityItems = ["提醒文案可配置", "工作时段可设定", "白名单降低打扰", "托盘后台运行"];
 
 const stats = [
-  ["不限", "提示文案"],
+  ["自定义", "提醒文案"],
   ["3 个", "桌面系统"],
   ["7 天", "完整试用"],
 ];
 
 const integrations = [
-  ["研发工作", "长时间编码、调试和阅读代码时，用固定提醒中断久坐"],
-  ["设计创作", "面对画布、稿件和细节调整时，定时给身体一次短暂停顿"],
-  ["产品运营", "会议、文档和数据分析之间，通过白名单控制提醒边界"],
-  ["内容生产", "剪辑、写作、排版和审核时，不再完全依赖主观记忆"],
-  ["远程办公", "缺少自然打断的工作环境里，用桌面提醒建立活动节奏"],
-  ["跨平台桌面", "Windows、macOS、Linux 都可使用，适合不同办公设备"],
+  ["研发工作", "长时间编码、调试和阅读代码时，用全屏倒计时提醒中断久坐"],
+  ["设计创作", "面对画布、稿件和细节调整时，定时离开屏幕片刻"],
+  ["产品运营", "会议、文档和数据分析之间，通过白名单减少误打扰"],
+  ["内容生产", "剪辑、写作、排版和审核时，让桌面提醒适时暂停"],
+  ["远程办公", "缺少自然打断的工作环境里，用桌面提醒打断连续久坐"],
+  ["跨平台桌面", "支持 Windows、macOS、Linux，覆盖常见办公电脑"],
 ];
 
 const pricingPlans = [
-  ["试用", "免费开始", "7 天", ["完整功能开放", "提醒内容可配置", "无需账号即可开始"]],
-  ["授权", "购买后激活", "手动发放", ["绑定当前设备", "显示授权期限", "激活后可离线使用"]],
-  ["长期", "持续使用", "可选", ["适合长期桌面办公", "后续版本延续", "授权信息便于核对"]],
+  [
+    "7 天试用",
+    "先完整体验所有功能，不需要注册账号",
+    "¥0",
+    ["7 天内完整体验", "提醒内容和工作时段都可配置", "试用期内不限制功能"],
+  ],
+  [
+    "个人年度授权",
+    "适合一台常用电脑使用，激活后即可持续使用",
+    "¥9.9 / 年",
+    ["单设备使用 1 年", "离线可用，无需持续联网", "授权信息可在应用内查看"],
+  ],
+  [
+    "长期授权",
+    "适合多台个人电脑长期使用，一次购买长期有效",
+    "¥29.9",
+    ["最多支持 3 台个人设备", "适合台式机和笔记本同时使用", "包含后续小版本更新"],
+  ],
 ];
 
 const faqs = [
   [
-    "只能提醒凯格尔吗",
-    "不是。提肛了吗是一个有记忆点的产品名，实际提醒内容完全可配置，可以用于起身活动、补水、拉伸、活动肩颈或任何你希望固定执行的习惯",
+    "为什么叫凯格尔提醒",
+    "“凯格尔提醒”是一个更有辨识度的产品名，背后想解决的是长期伏案久坐。实际提醒文字完全由你决定，也可以用于起身活动、补水、拉伸、眺望远处或活动肩颈",
   ],
   [
-    "适合哪些人使用",
-    "适合长期面对电脑的专业人群，包括研发、设计、产品、运营、内容创作、财务行政、客服支持和远程办公用户",
+    "会议或演示时会不会被打断",
+    "可以通过白名单降低打扰。把会议、演示、剪辑等应用加入白名单后，命中当前应用时会自动跳过本次提醒",
   ],
-  ["支持移动端吗", "不支持。当前产品专注 Windows、macOS 和 Linux 桌面系统"],
-  ["退出应用后还会提醒吗", "不会。当前版本退出应用后，提醒计时也会停止"],
-  ["需要一直联网吗", "不需要。激活完成后，日常提醒可以离线运行"],
+  [
+    "为什么使用全屏倒计时提醒",
+    "普通通知很容易被忽略。全屏倒计时会明确打断连续久坐，倒计时结束后自动退场，不需要额外操作",
+  ],
+  [
+    "试用结束后如何继续使用",
+    "7 天试用结束后，需要激活授权才能继续使用。激活完成后，应用内会显示授权状态和有效期限",
+  ],
+  [
+    "更换电脑后怎么办",
+    "授权会与当前设备关联。重新安装同一台电脑通常不影响使用；如果更换设备，可以联系支持处理迁移",
+  ],
+  [
+    "日常使用需要联网吗",
+    "不需要。激活完成后，日常提醒可以离线运行。联网主要用于下载新版本和获取支持",
+  ],
 ];
 
 const testimonials = [
-  ["研发团队", "长时间编码和排查问题时，用固定提醒把短暂活动纳入工作节奏"],
-  ["设计团队", "面对画布和稿件细节时，提醒自己定时离开屏幕，降低连续久坐负担"],
-  ["产品团队", "会议、文档和评审切换频繁，白名单可以避免关键时刻被打断"],
-  ["运营支持", "处理表格、后台和用户问题时，让桌面主动提醒自己恢复身体节奏"],
-  ["远程办公", "没有自然打断的工作环境里，用可预期的提醒建立边界"],
-  ["个人用户", "提醒内容不受产品名限制，本质是为电脑前的人提供稳定活动提醒"],
+  ["研发团队", "长时间编码和排查问题时，用桌面提醒打断连续久坐"],
+  ["设计团队", "面对画布和稿件细节时，提醒自己定时离开屏幕片刻"],
+  ["产品团队", "会议、文档和评审切换频繁，白名单可以减少关键时刻误打扰"],
+  ["运营支持", "处理表格、后台和用户问题时，让桌面主动提醒自己暂停片刻"],
+  ["远程办公", "没有自然打断的工作环境里，用可预期的提醒中断久坐"],
+  ["个人用户", "提醒内容不受产品名限制，本质是给电脑前的人一个清晰、不可忽略的久坐提醒"],
 ];
 
 function detectPlatform(): Platform {
@@ -182,8 +237,6 @@ function useReleaseManifest() {
   const [manifest, setManifest] = useState<ReleaseManifest>(() =>
     normalizeReleaseManifest(fallbackManifest),
   );
-  const [synced, setSynced] = useState(false);
-
   useEffect(() => {
     let active = true;
     fetch(landingReleaseManifestUrl, { cache: "no-store" })
@@ -194,12 +247,10 @@ function useReleaseManifest() {
       .then((value) => {
         if (!active) return undefined;
         setManifest(normalizeReleaseManifest(value));
-        setSynced(true);
         return undefined;
       })
       .catch(() => {
         if (!active) return undefined;
-        setSynced(false);
         return undefined;
       });
     return () => {
@@ -207,19 +258,24 @@ function useReleaseManifest() {
     };
   }, []);
 
-  return { manifest, synced };
+  return manifest;
 }
 
 function App() {
-  const { manifest, synced } = useReleaseManifest();
+  const manifest = useReleaseManifest();
+  const { mode, effectiveTheme, setMode } = useLandingTheme();
   const currentPlatform = useMemo(detectPlatform, []);
   const primaryAsset =
     manifest.assets.find((asset) => asset.platform === currentPlatform) || manifest.assets[0];
 
   return (
     <main>
-      <Header />
-      <Hero manifest={manifest} primaryAsset={primaryAsset} synced={synced} />
+      <Header
+        mode={mode}
+        effectiveTheme={effectiveTheme}
+        onThemeToggle={() => setMode(effectiveTheme === "dark" ? "light" : "dark")}
+      />
+      <Hero manifest={manifest} primaryAsset={primaryAsset} />
       <Partners />
       <FeatureOne />
       <FeatureTwo />
@@ -230,33 +286,92 @@ function App() {
       <Pricing manifest={manifest} currentPlatform={currentPlatform} />
       <Faq />
       <Testimonials />
-      <Newsletter />
-      <Footer manifest={manifest} />
+      <SupportCta />
+      <Footer />
     </main>
   );
 }
 
-function Header() {
+type LandingTheme = "light" | "dark";
+type LandingThemeMode = "system" | LandingTheme;
+
+function systemTheme(): LandingTheme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function useLandingTheme() {
+  const [mode, setModeState] = useState<LandingThemeMode>(() => {
+    const saved = window.localStorage.getItem("landing-theme");
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+    return "system";
+  });
+  const [effectiveTheme, setEffectiveTheme] = useState<LandingTheme>(() =>
+    mode === "system" ? systemTheme() : mode,
+  );
+
+  const setMode = (next: LandingThemeMode) => {
+    setModeState(next);
+    window.localStorage.setItem("landing-theme", next);
+  };
+
+  useEffect(() => {
+    if (mode !== "system") {
+      setEffectiveTheme(mode);
+      document.documentElement.dataset.theme = mode;
+      return undefined;
+    }
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => {
+      const next = media.matches ? "dark" : "light";
+      setEffectiveTheme(next);
+      document.documentElement.dataset.theme = next;
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [mode]);
+
+  return { mode, effectiveTheme, setMode };
+}
+
+function Header({
+  mode,
+  effectiveTheme,
+  onThemeToggle,
+}: {
+  mode: LandingThemeMode;
+  effectiveTheme: LandingTheme;
+  onThemeToggle: () => void;
+}) {
   return (
     <header className="site-header">
       <nav className="nav-shell" aria-label="Main navigation">
-        <a className="brand" href="#top" aria-label="提肛了吗首页">
-          <span className="brand-mark">K</span>
+        <div className="brand" aria-label="提肛了吗">
+          <img src="/logo.svg" alt="" />
           <span>提肛了吗</span>
-        </a>
+        </div>
         <div className="nav-center">
           <a href="#features">功能</a>
-          <a href="#pricing">授权</a>
+          <a href="#pricing">价格</a>
+          <a href="#download">下载</a>
           <a href="#faq">问题</a>
-          <button type="button">更多</button>
         </div>
         <div className="nav-actions">
-          <button aria-label="Toggle theme" type="button">
-            <Moon size={14} />
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={effectiveTheme === "dark" ? "切换到亮色模式" : "切换到暗色模式"}
+            title={mode === "system" ? "当前跟随系统" : "当前为手动选择"}
+            onClick={onThemeToggle}
+          >
+            {effectiveTheme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+            <span>
+              {mode === "system" ? "跟随系统" : effectiveTheme === "dark" ? "亮色" : "暗色"}
+            </span>
           </button>
-          <a href="#license">授权</a>
           <a className="signup" href="#download">
-            下载
+            下载应用
           </a>
         </div>
       </nav>
@@ -267,20 +382,16 @@ function Header() {
 function Hero({
   manifest,
   primaryAsset,
-  synced,
 }: {
   manifest: ReleaseManifest;
   primaryAsset?: ReleaseAsset;
-  synced: boolean;
 }) {
   return (
     <section id="top" className="hero-section">
-      <a className="announcement" href="#download">
-        面向电脑工作者的健康节奏提醒
-      </a>
-      <h1>让久坐不再成为默认状态</h1>
+      <div className="announcement">面向电脑工作者的凯格尔提醒</div>
+      <h1>别让久坐成为默认状态</h1>
       <p>
-        提肛了吗是一款面向长期电脑工作者的桌面提醒工具。产品名足够直接，提醒内容足够自由：起身活动、补水、拉伸、活动肩颈，都可以按你的工作节奏准时出现
+        提肛了吗是一款面向长期电脑工作者的凯格尔提醒工具。它用明确的全屏倒计时提醒中断久坐；提醒文字完全可配置，起身活动、补水、拉伸、活动肩颈，都可以按你的需要准时出现
       </p>
       <div className="hero-actions">
         {primaryAsset ? (
@@ -288,19 +399,23 @@ function Hero({
             <Download size={16} /> 下载 {assetLabel(primaryAsset)}
           </a>
         ) : null}
-        <a className="secondary-link" href="#pricing">
-          查看授权
-        </a>
       </div>
       <div className="hero-meta">
-        <span>{manifest.tag}</span>
-        <span>{synced ? "Release synced" : "Fallback manifest"}</span>
-        <span>7-day trial</span>
+        <span>当前版本 {manifest.version}</span>
       </div>
       <figure className="hero-shot">
-        <img src="/desktop-settings.png" alt="提肛了吗桌面应用真实暗色界面截图" />
+        <img src="/desktop-overlay-real.png" alt="提肛了吗触发提醒后的真实全屏提醒截图" />
       </figure>
     </section>
+  );
+}
+
+function FeatureVisual({ tab }: { tab: FeatureTab }) {
+  return (
+    <figure className="feature-visual">
+      <img src={tab.image} alt={`提肛了吗真实应用截图：${tab.title}`} />
+      <figcaption>{tab.caption}</figcaption>
+    </figure>
   );
 }
 
@@ -317,7 +432,7 @@ function SectionHeading({ kicker, title, text }: { kicker: string; title: string
 function Partners() {
   return (
     <section className="partners-section">
-      <h2>为长期面对屏幕的专业人群设计</h2>
+      <h2>为长期面对电脑的工作者设计</h2>
       <div className="partner-grid">
         {partnerItems.map((item) => (
           <span key={item}>{item}</span>
@@ -328,27 +443,33 @@ function Partners() {
 }
 
 function FeatureOne() {
+  const [activeFeature, setActiveFeature] = useState(0);
+  const current = featureTabs[activeFeature];
+
   return (
     <section id="features" className="section-block feature-one">
       <SectionHeading
-        kicker="FEATURES"
-        text="不绑定单一训练，也不制造复杂流程。你只需要配置提醒内容、时间节奏和跳过场景"
-        title="提醒内容可配置，适用场景不设限"
+        kicker="功能"
+        text="它不是复杂的管理系统，只负责一件事：在连续伏案太久时，用明确的桌面提醒帮你及时停顿"
+        title="提醒内容自己定，场景不受限"
       />
       <div className="feature-panel">
         <div className="feature-tabs">
-          <span>FEATURES</span>
-          <h3>Desktop wellness reminder</h3>
-          {featureTabs.map(([title, text], index) => (
-            <article className={index === 0 ? "active" : ""} key={title}>
-              <strong>{title}</strong>
-              <p>{text}</p>
-            </article>
+          <span>功能</span>
+          <h3>凯格尔久坐提醒功能</h3>
+          {featureTabs.map((item, index) => (
+            <button
+              className={index === activeFeature ? "active" : ""}
+              key={item.title}
+              type="button"
+              onClick={() => setActiveFeature(index)}
+            >
+              <strong>{item.title}</strong>
+              <p>{item.text}</p>
+            </button>
           ))}
         </div>
-        <div className="feature-visual">
-          <img src="/desktop-settings-light.png" alt="提肛了吗浅色模式设置界面" />
-        </div>
+        <FeatureVisual tab={current} />
       </div>
     </section>
   );
@@ -359,16 +480,17 @@ function FeatureTwo() {
     <section className="section-block feature-two">
       <div className="feature-two-heading">
         <SectionHeading
-          kicker="FEATURES"
-          text="成熟的提醒工具不应该抢夺注意力。它需要准时、明确，也要懂得在不合适的场景保持安静"
-          title="为长时间桌面工作设计"
+          kicker="功能"
+          text="真实触发时进入全屏倒计时：提示文字居中，倒计时位于下方，结束后自动退场"
+          title="真实的全屏提醒效果"
         />
       </div>
       <div className="productivity-card">
-        <div className="mini-reminder">
-          <strong>现在开始一组</strong>
-          <span>00:45</span>
-        </div>
+        <img
+          className="overlay-real-shot"
+          src="/desktop-overlay-real.png"
+          alt="提肛了吗触发提醒真实截图"
+        />
         <div className="productivity-list">
           {productivityItems.map((item) => (
             <span key={item}>{item}</span>
@@ -382,14 +504,17 @@ function FeatureTwo() {
 function ReadyCta() {
   return (
     <section className="ready-section">
-      <h2>把短暂活动加入今天的工作节奏</h2>
-      <p>下载桌面应用，设置你的提醒文字、工作时段和白名单，开始 7 天完整试用</p>
+      <h2>给今天的久坐按下暂停键</h2>
+      <p>下载桌面应用，配置提醒文字、工作时段和白名单，开始 7 天完整试用</p>
       <div>
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a className="secondary-link" href="#pricing">
-          查看授权
+        <a
+          className="secondary-link"
+          href="mailto:jianhengwu0407@gmail.com?subject=提肛了吗授权咨询"
+        >
+          了解授权
         </a>
       </div>
     </section>
@@ -400,9 +525,9 @@ function Stats() {
   return (
     <section className="section-block stats-section">
       <SectionHeading
-        kicker="STATS"
-        text="用尽量轻的产品形态，解决一个每天都会出现的问题：长时间面对电脑后，身体需要被提醒"
-        title="轻量产品，清晰边界"
+        kicker="产品边界"
+        text="用尽量轻的产品形态，解决一个每天都会出现的问题：连续面对电脑时，久坐需要被及时打断"
+        title="轻量产品，边界清晰"
       />
       <div className="stats-grid">
         {stats.map(([value, label]) => (
@@ -420,16 +545,16 @@ function Integrations() {
   return (
     <section className="section-block integrations-section">
       <SectionHeading
-        kicker="INTEGRATIONS"
-        text="覆盖真实的桌面工作场景，让提醒融入工作流，而不是成为新的干扰源"
-        title="覆盖真实的桌面工作场景"
+        kicker="使用场景"
+        text="覆盖真实桌面工作场景，让提醒在合适的时间出现，也能在不合适的场景保持安静"
+        title="覆盖真实桌面工作场景"
       />
       <div className="integration-grid">
         {integrations.map(([title, text]) => (
           <article key={title}>
             <h3>{title}</h3>
             <p>{text}</p>
-            <a href="#features">了解更多</a>
+            <a href="#features">查看功能</a>
           </article>
         ))}
       </div>
@@ -440,15 +565,18 @@ function Integrations() {
 function IntegrationsCta() {
   return (
     <section className="integration-cta">
-      <span className="large-mark">K</span>
-      <h2>让健康节奏成为桌面日常的一部分</h2>
-      <p>你负责定义提醒内容，它负责在合适的时间出现，并在完成后安静退场</p>
+      <img className="large-mark" src="/logo.svg" alt="" />
+      <h2>让凯格尔提醒成为桌面日常的一部分</h2>
+      <p>你负责定义提醒内容，它负责准时出现，并在倒计时结束后自动退场</p>
       <div>
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a className="secondary-link" href="#pricing">
-          查看授权
+        <a
+          className="secondary-link"
+          href="mailto:jianhengwu0407@gmail.com?subject=提肛了吗使用咨询"
+        >
+          联系支持
         </a>
       </div>
     </section>
@@ -467,16 +595,10 @@ function Pricing({
   return (
     <section id="pricing" className="section-block pricing-section">
       <SectionHeading
-        kicker="PRICING"
-        text="先完整体验，再决定是否长期使用。授权信息在应用内清楚展示"
-        title="授权与下载"
+        kicker="价格"
+        text="先完整体验，再决定是否长期使用。授权价格保持克制，适合个人电脑长期使用"
+        title="价格与下载"
       />
-      <div className="billing-toggle">
-        <button className="active" type="button">
-          试用
-        </button>
-        <button type="button">授权</button>
-      </div>
       <div className="pricing-grid">
         {pricingPlans.map(([name, label, price, features], index) => (
           <article className={index === 1 ? "popular" : ""} key={name as string}>
@@ -484,8 +606,14 @@ function Pricing({
             <h3>{name}</h3>
             <strong>{price}</strong>
             <p>{label}</p>
-            <a href={index === 0 ? "#download" : "#license"}>
-              {index === 0 ? "免费试用" : "开始试用"}
+            <a
+              href={
+                index === 0
+                  ? "#download"
+                  : "mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权"
+              }
+            >
+              {index === 0 ? "下载试用" : "购买授权"}
             </a>
             <ul>
               {(features as string[]).map((feature) => (
@@ -509,7 +637,7 @@ function Pricing({
               <section className={platform === currentPlatform ? "preferred" : ""} key={platform}>
                 <header>
                   <h4>{platformNames[platform]}</h4>
-                  <p>{platform === currentPlatform ? "Recommended" : "Desktop build"}</p>
+                  <p>{platform === currentPlatform ? "推荐下载" : "桌面版本"}</p>
                 </header>
                 {assets.map((asset) => (
                   <a href={asset.url} key={`${asset.file}-${asset.sha256 || asset.url}`}>
@@ -530,7 +658,7 @@ function Pricing({
 function Faq() {
   return (
     <section id="faq" className="section-block faq-section">
-      <SectionHeading kicker="FAQS" text="" title="常见问题" />
+      <SectionHeading kicker="问题" text="" title="常见问题" />
       <div className="faq-list">
         {faqs.map(([question, answer]) => (
           <details key={question}>
@@ -547,9 +675,9 @@ function Testimonials() {
   return (
     <section className="section-block testimonials-section">
       <SectionHeading
-        kicker="TESTIMONIALS"
-        text="不同角色、同一个问题：工作越专注，越容易忽略身体反馈"
-        title="为什么需要一个桌面活动提醒"
+        kicker="使用理由"
+        text="不同角色、同一个问题：工作越专注，越容易忽略久坐时间"
+        title="为什么需要凯格尔提醒"
       />
       <div className="testimonial-grid">
         {testimonials.map(([title, text], index) => (
@@ -565,69 +693,75 @@ function Testimonials() {
   );
 }
 
-function Newsletter() {
+function SupportCta() {
   return (
-    <section className="newsletter-section">
-      <span>NEWSLETTER</span>
-      <h2>关注新版本发布</h2>
-      <p>订阅版本更新、授权说明和后续产品计划</p>
-      <form>
-        <label className="sr-only" htmlFor="newsletter-email">
-          Email
-        </label>
-        <input id="newsletter-email" placeholder="you@example.com" type="email" />
-        <button type="button">
-          <Mail size={16} />
-        </button>
-      </form>
+    <section className="support-section">
+      <span>授权支持</span>
+      <h2>授权购买与设备迁移支持</h2>
+      <p>试用满意后可购买正式授权继续使用；如果更换电脑或需要协助激活，也可以获得持续支持</p>
+      <div>
+        <a className="primary-link" href="mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权">
+          <Mail size={16} /> 购买授权
+        </a>
+        <a className="secondary-link" href="#faq">
+          查看常见问题
+        </a>
+      </div>
     </section>
   );
 }
 
-function Footer({ manifest }: { manifest: ReleaseManifest }) {
+function Footer() {
   const columns = [
-    ["PRODUCT", ["功能", "授权", "问题"]],
-    ["RESOURCES", ["下载", "更新记录", "路线图"]],
-    ["COMPANY", ["关于", "联系", "候补"]],
-    ["LEGAL", ["Cookie 政策", "隐私政策", "服务条款"]],
+    [
+      "产品",
+      [
+        ["功能介绍", "#features"],
+        ["价格与授权", "#pricing"],
+        ["下载应用", "#download"],
+      ],
+    ],
+    [
+      "支持",
+      [
+        ["常见问题", "#faq"],
+        ["购买授权", "mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权"],
+      ],
+    ],
   ];
 
   return (
     <footer className="site-footer">
       <div className="footer-grid">
         <div className="footer-intro">
-          <a className="brand" href="#top">
-            <span className="brand-mark">K</span>
+          <div className="brand">
+            <img src="/logo.svg" alt="" />
             <span>提肛了吗</span>
-          </a>
-          <p>面向 PC 电脑工作者的健康节奏提醒应用</p>
+          </div>
+          <p>面向 PC 电脑工作者的凯格尔提醒应用</p>
           <div className="social-row">
-            <a href={landingReleaseManifestUrl} aria-label="Release manifest">
-              <ExternalLink size={14} />
-            </a>
-            <a href="mailto:support@example.com" aria-label="Email">
+            <a href="mailto:jianhengwu0407@gmail.com" aria-label="Email">
               <Mail size={14} />
             </a>
-            <a href="#top" aria-label="Star">
-              <Star size={14} />
+            <a href="https://github.com/wu-clan" aria-label="GitHub">
+              <Github size={14} />
             </a>
           </div>
         </div>
         {columns.map(([title, links]) => (
           <nav aria-label={title as string} key={title as string}>
             <strong>{title}</strong>
-            {(links as string[]).map((link) => (
-              <a href={link === "下载" ? "#download" : "#top"} key={link}>
-                {link}
+            {(links as string[][]).map(([label, href]) => (
+              <a href={href} key={label}>
+                {label}
               </a>
             ))}
           </nav>
         ))}
       </div>
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} Kegel Reminder. All Rights Reserved</span>
-        <a href={landingReleaseManifestUrl}>下载清单</a>
-        <span>Version {manifest.version}</span>
+        <span>© {new Date().getFullYear()} Kegel Reminder. 保留所有权利</span>
+        <p>wu-clan 出品</p>
       </div>
     </footer>
   );
