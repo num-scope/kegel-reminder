@@ -1,19 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { AppConfig, LicenseStatus } from "./types";
+import type { AppConfig, LicenseStatus, ReminderStats } from "./types";
 
 export async function getConfig(): Promise<AppConfig> {
   return invoke<AppConfig>("get_config");
 }
 
 /** 保存完整配置并让后端重新计算提醒节奏 */
-export async function setConfig(config: AppConfig): Promise<void> {
-  await invoke("set_config", { config });
+export async function setConfig(config: AppConfig): Promise<AppConfig> {
+  return invoke<AppConfig>("set_config", { config });
 }
 
 /** 手动触发一次提醒，用于托盘菜单和设置页测试 */
 export async function triggerNow(): Promise<void> {
   await invoke("trigger_now");
+}
+
+/** 使用尚未保存的配置打开全屏静态预览 */
+export async function previewOverlay(config: AppConfig): Promise<void> {
+  await invoke("preview_overlay", { config });
 }
 
 /** 切换提醒暂停状态，后端会同步刷新调度器 */
@@ -31,12 +36,22 @@ export async function getLicenseStatus(): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("get_license_status");
 }
 
-/** 激活 License Key，并返回后端重新计算后的授权状态 */
+/** 读取本地提醒完成统计 */
+export async function getStats(): Promise<ReminderStats> {
+  return invoke<ReminderStats>("get_stats");
+}
+
+/** 清空本地提醒完成统计 */
+export async function resetStats(): Promise<ReminderStats> {
+  return invoke<ReminderStats>("reset_stats");
+}
+
+/** 激活授权码，并返回后端重新计算后的授权状态 */
 export async function activateLicense(key: string): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("activate_license", { key });
 }
 
-/** 移除当前设备保存的 License Key，不影响试用记录 */
+/** 移除当前设备保存的授权码，不影响试用记录 */
 export async function deactivateLicense(): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("deactivate_license");
 }
@@ -61,11 +76,17 @@ export async function overlayFinished(): Promise<void> {
   await invoke("overlay_finished");
 }
 
+/** 覆盖窗口内容准备好后通知后端显示窗口 */
+export async function overlayReady(label: string): Promise<void> {
+  await invoke("overlay_ready", { label });
+}
+
 export interface OverlayPayload {
   message: string;
   textColor: string;
   background: AppConfig["background"];
   holdSecs: number;
+  preview: boolean;
 }
 
 /** 覆盖窗口启动时主动拉取 payload，避免错过后端广播事件后黑屏 */
@@ -86,4 +107,9 @@ export async function onConfigChanged(cb: (c: AppConfig) => void): Promise<Unlis
 /** 监听授权状态变更，激活或移除授权后即时刷新页面 */
 export async function onLicenseChanged(cb: (s: LicenseStatus) => void): Promise<UnlistenFn> {
   return listen<LicenseStatus>("license:changed", (e) => cb(e.payload));
+}
+
+/** 监听提醒统计变化，倒计时完成后即时刷新统计页 */
+export async function onStatsChanged(cb: (s: ReminderStats) => void): Promise<UnlistenFn> {
+  return listen<ReminderStats>("stats:changed", (e) => cb(e.payload));
 }

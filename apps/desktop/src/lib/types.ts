@@ -19,6 +19,8 @@ export interface AppConfig {
   textColor: string;
   /** 提示背景 */
   background: Background;
+  /** 屏保弹窗最近选择过的自定义图片 */
+  customScreensaverImage: string;
   /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
   skipProcesses: string[];
   /** 开机自动启动 */
@@ -60,6 +62,19 @@ export interface LicenseStatus {
   license?: LicenseInfo | null;
 }
 
+export interface DailyStats {
+  date: string;
+  completed: number;
+}
+
+export interface ReminderStats {
+  totalCompleted: number;
+  currentStreakDays: number;
+  lastCompletedDate?: string | null;
+  lastCompletedAt?: number | null;
+  days: DailyStats[];
+}
+
 /** 提醒间隔范围（分钟） */
 export const INTERVAL_MIN_MIN = 30;
 export const INTERVAL_MAX_MIN = 120;
@@ -75,6 +90,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   message: "提肛时间到",
   textColor: "#ffffff",
   background: { kind: "color", value: "rgba(0,0,0,0.85)" },
+  customScreensaverImage: "",
   skipProcesses: [],
   autostart: false,
   hideDockIconOnClose: false,

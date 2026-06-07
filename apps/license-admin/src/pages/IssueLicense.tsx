@@ -88,7 +88,7 @@ function oneYearFromNow() {
   return toDateTimeLocalValue(date);
 }
 
-/** 签发授权页面，收集客户信息并生成可发放的 License Key */
+/** 签发授权页面，收集客户信息并生成可发放的授权码*/
 export function IssueLicense(props: {
   defaults: { licenseId: string; keyId: string };
   keyFiles: KeyFile[];
@@ -330,7 +330,7 @@ export function IssueLicense(props: {
             )}
 
             <Button className="h-11 rounded-xl" type="submit" disabled={!selectedKey}>
-              生成 License Key
+              生成授权码
             </Button>
           </form>
         </CardContent>
@@ -340,7 +340,7 @@ export function IssueLicense(props: {
         <Card className="overflow-hidden rounded-2xl shadow-none">
           <CardHeader className="flex-row items-center justify-between border-b py-4">
             <div>
-              <CardTitle>License Key</CardTitle>
+              <CardTitle>授权码</CardTitle>
               <CardDescription>复制后直接发给客户</CardDescription>
             </div>
             <Button
@@ -358,7 +358,7 @@ export function IssueLicense(props: {
               className="min-h-[270px] resize-none rounded-2xl border-0 bg-stone-950 font-mono text-xs leading-relaxed text-stone-100 placeholder:text-stone-500 focus-visible:ring-0"
               readOnly
               value={licenseKey}
-              placeholder="生成后显示 License Key"
+              placeholder="生成后显示授权码"
             />
           </CardContent>
         </Card>
@@ -371,7 +371,7 @@ export function IssueLicense(props: {
             </div>
           </CardHeader>
           <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
-            确认邮箱、授权期限、机器码和备注信息后，再将 License Key 发给用户
+            确认邮箱、授权期限、机器码和备注信息后，再将授权码发给用户
           </CardContent>
         </Card>
       </div>

@@ -4,12 +4,14 @@ mod overlay;
 mod platform;
 mod process;
 mod scheduler;
+mod stats;
 mod tray;
 
 use config::{AppConfig, ConfigStore};
 use license::{LicenseStatus, LicenseStore};
 use overlay::OverlayManager;
 use scheduler::SchedulerHandle;
+use stats::{ReminderStats, StatsStore};
 use tauri::{Emitter, Manager, RunEvent, State};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
 use tauri_plugin_window_state::StateFlags;
@@ -17,6 +19,7 @@ use tauri_plugin_window_state::StateFlags;
 pub struct AppState {
     pub cfg: ConfigStore,
     pub license: LicenseStore,
+    pub stats: StatsStore,
     pub scheduler: SchedulerHandle,
     pub overlay: OverlayManager,
 }
@@ -51,6 +54,20 @@ fn trigger_now(state: State<'_, AppState>) -> Result<(), String> {
     }
     state.scheduler.trigger_now();
     Ok(())
+}
+
+#[tauri::command]
+/// 用当前编辑中的配置打开全屏静态预览，不写入统计
+async fn preview_overlay(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    config: AppConfig,
+) -> Result<(), String> {
+    state
+        .overlay
+        .show(&app, &config, true)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -122,7 +139,34 @@ fn set_autostart(app: tauri::AppHandle, enable: bool) -> Result<(), String> {
 #[tauri::command]
 /// 覆盖窗口倒计时结束后由前端调用，后端统一关闭所有窗口
 fn overlay_finished(app: tauri::AppHandle, state: State<'_, AppState>) {
+    let payload = state.overlay.current_payload();
+    let should_record = payload.as_ref().is_some_and(|p| !p.preview) && state.license.is_entitled();
+    if should_record {
+        if let Ok(stats) = state.stats.record_completed() {
+            let _ = app.emit("stats:changed", stats);
+        }
+    }
     state.overlay.close_all(&app);
+}
+
+#[tauri::command]
+/// 覆盖窗口内容渲染完成后显示窗口，避免打开时黑屏闪烁
+fn overlay_ready(app: tauri::AppHandle, state: State<'_, AppState>, label: String) {
+    state.overlay.show_ready(&app, &label);
+}
+
+#[tauri::command]
+/// 返回本地提醒完成统计
+fn get_stats(state: State<'_, AppState>) -> ReminderStats {
+    state.stats.get()
+}
+
+#[tauri::command]
+/// 清空本地提醒完成统计
+fn reset_stats(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<ReminderStats, String> {
+    let stats = state.stats.reset().map_err(|e| e.to_string())?;
+    let _ = app.emit("stats:changed", stats.clone());
+    Ok(stats)
 }
 
 #[tauri::command]
@@ -185,6 +229,7 @@ pub fn run() {
             get_config,
             set_config,
             trigger_now,
+            preview_overlay,
             set_paused,
             get_next_fire_secs,
             get_license_status,
@@ -192,6 +237,9 @@ pub fn run() {
             deactivate_license,
             set_autostart,
             overlay_finished,
+            overlay_ready,
+            get_stats,
+            reset_stats,
             get_current_overlay_payload,
             list_processes,
             load_image_data_uri
@@ -211,6 +259,12 @@ pub fn run() {
                 .map_err(|e| format!("无法获取配置目录：{e}"))?
                 .join("license.json");
             let license_store = LicenseStore::load_or_default(license_path)?;
+            let stats_path = handle
+                .path()
+                .app_config_dir()
+                .map_err(|e| format!("无法获取配置目录：{e}"))?
+                .join("stats.json");
+            let stats_store = StatsStore::load_or_default(stats_path)?;
             let overlay = OverlayManager::new();
             let scheduler = scheduler::spawn(
                 handle.clone(),
@@ -261,6 +315,7 @@ pub fn run() {
             app.manage(AppState {
                 cfg: cfg_store,
                 license: license_store,
+                stats: stats_store,
                 scheduler,
                 overlay,
             });

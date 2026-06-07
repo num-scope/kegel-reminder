@@ -34,7 +34,7 @@ function recordActive(record: LicenseRecord) {
   return !record.expiresAt || record.expiresAt * 1000 > Date.now();
 }
 
-/** 授权记录列表，负责分页查询、搜索和复制 License Key */
+/** 授权记录列表，负责分页查询、搜索和复制授权码*/
 export function Records() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);

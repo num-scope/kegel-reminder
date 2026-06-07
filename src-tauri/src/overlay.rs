@@ -12,6 +12,7 @@ pub struct OverlayPayload {
     pub text_color: String,
     pub background: crate::config::Background,
     pub hold_secs: u32,
+    pub preview: bool,
 }
 
 #[derive(Default, Clone)]
@@ -45,8 +46,24 @@ impl OverlayManager {
         self.inner.lock().payload.clone()
     }
 
+    /// 前端内容准备好后再显示对应覆盖窗口，避免先露出黑屏
+    pub fn show_ready(&self, app: &AppHandle, label: &str) {
+        let exists = self
+            .inner
+            .lock()
+            .labels
+            .iter()
+            .any(|item| item.as_str() == label);
+        if exists {
+            if let Some(w) = app.get_webview_window(label) {
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }
+    }
+
     /// 在所有显示器上打开全屏覆盖窗口，并广播提醒 payload
-    pub async fn show(&self, app: &AppHandle, cfg: &AppConfig) -> Result<()> {
+    pub async fn show(&self, app: &AppHandle, cfg: &AppConfig, preview: bool) -> Result<()> {
         if self.is_active() {
             return Ok(());
         }
@@ -97,6 +114,7 @@ impl OverlayManager {
             text_color: cfg.text_color.clone(),
             background: cfg.background.clone(),
             hold_secs: cfg.hold_secs,
+            preview,
         };
 
         {
@@ -108,26 +126,22 @@ impl OverlayManager {
         // 给前端少许时间挂载监听器再广播；前端也会主动拉取 payload 兜底
         let app2 = app.clone();
         let payload2 = payload.clone();
-        let labels2 = labels.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(120)).await;
             let _ = app2.emit("overlay:show", payload2);
-            for label in &labels2 {
-                if let Some(w) = app2.get_webview_window(label) {
-                    let _ = w.set_focus();
-                }
-            }
         });
 
-        // 计时结束后兜底关闭：前端正常时会在倒计时归零时主动 overlay_finished
-        // 这里多给 2s 容错，防止前端异常导致窗口无法关闭
-        let app3 = app.clone();
-        let me = self.clone();
-        let hold = cfg.hold_secs as u64;
-        tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_secs(hold + 2)).await;
-            me.close_all(&app3);
-        });
+        if !preview {
+            // 计时结束后兜底关闭：前端正常时会在倒计时归零时主动 overlay_finished
+            // 这里多给 2s 容错，防止前端异常导致窗口无法关闭
+            let app3 = app.clone();
+            let me = self.clone();
+            let hold = cfg.hold_secs as u64;
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(hold + 2)).await;
+                me.close_all(&app3);
+            });
+        }
 
         Ok(())
     }
@@ -178,7 +192,6 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
 
     let window = builder.build()?;
     let _ = window.set_fullscreen(true);
-    let _ = window.show();
 
     // 用户尝试通过系统快捷键关闭时拦截；destroy() 不走此路径
     window.on_window_event(|event| {

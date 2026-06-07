@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FocusEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   getConfig,
@@ -6,12 +6,16 @@ import {
   setAutostart,
   setPaused,
   triggerNow,
+  previewOverlay,
   getNextFireSecs,
   getLicenseStatus,
+  getStats,
+  resetStats,
   activateLicense,
   deactivateLicense,
   onConfigChanged,
   onLicenseChanged,
+  onStatsChanged,
   listProcesses,
   loadImageDataUri,
 } from "@/lib/api";
@@ -24,6 +28,7 @@ import {
   HOLD_WARN_SECS,
   type AppConfig,
   type LicenseStatus,
+  type ReminderStats,
   type ThemeMode,
 } from "@/lib/types";
 import { applyTheme } from "@/lib/theme";
@@ -39,22 +44,27 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn, formatDuration } from "@/lib/utils";
 import {
   Bell,
   Palette,
   Gamepad2,
   Cog,
-  FolderOpen,
   Plus,
   Search,
   KeyRound,
   Copy,
+  BarChart3,
+  RotateCcw,
+  Check,
+  Eye,
 } from "lucide-react";
 
-type Section = "reminder" | "appearance" | "whitelist" | "general" | "license";
+type Section = "reminder" | "appearance" | "whitelist" | "general" | "stats" | "license";
 
 const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
+  { id: "stats", label: "统计", icon: BarChart3 },
   { id: "general", label: "通用", icon: Cog },
   { id: "reminder", label: "提醒", icon: Bell },
   { id: "appearance", label: "外观", icon: Palette },
@@ -65,6 +75,132 @@ const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
 const WORK_DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const TIME_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const TIME_MINUTES = Array.from({ length: 60 }, (_, i) => i);
+
+const EMPTY_STATS: ReminderStats = {
+  totalCompleted: 0,
+  currentStreakDays: 0,
+  lastCompletedDate: null,
+  lastCompletedAt: null,
+  days: [],
+};
+
+const REMINDER_TEMPLATES = [
+  {
+    id: "kegel",
+    label: "凯格尔提醒",
+    desc: "经典默认节奏，适合长期坐班使用",
+    config: {
+      message: "该提肛了",
+      intervalSecs: 60 * 60,
+      holdSecs: 60,
+    },
+  },
+  {
+    id: "move",
+    label: "起身活动",
+    desc: "更适合拉伸、走动和短暂离开屏幕",
+    config: {
+      message: "起来活动一下",
+      intervalSecs: 50 * 60,
+      holdSecs: 90,
+    },
+  },
+  {
+    id: "water",
+    label: "喝水提醒",
+    desc: "轻量中断，适合高频短提醒",
+    config: {
+      message: "喝口水，休息一下",
+      intervalSecs: 45 * 60,
+      holdSecs: 45,
+    },
+  },
+  {
+    id: "eyes",
+    label: "护眼提醒",
+    desc: "提醒自己看向远处，缓解长时间盯屏",
+    config: {
+      message: "看看远处",
+      intervalSecs: 40 * 60,
+      holdSecs: 60,
+    },
+  },
+] satisfies Array<{
+  id: string;
+  label: string;
+  desc: string;
+  config: Pick<AppConfig, "message" | "intervalSecs" | "holdSecs">;
+}>;
+
+function svgBackground(svg: string): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center/cover no-repeat`;
+}
+
+const SCREENSAVER_PRESETS = [
+  {
+    id: "light",
+    textColor: "#3b2a12",
+    background: svgBackground(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+        <rect width="1600" height="900" fill="#f7ead6"/>
+        <rect x="0" y="0" width="1600" height="900" fill="#fff8ea" opacity=".42"/>
+        <circle cx="1330" cy="170" r="122" fill="#f2bd74" opacity=".72"/>
+        <circle cx="1362" cy="145" r="74" fill="#f7d39a" opacity=".82"/>
+        <path d="M0 704 C248 648 415 748 633 696 C855 642 998 712 1209 664 C1378 626 1483 646 1600 615 L1600 900 L0 900 Z" fill="#e8c9a3" opacity=".54"/>
+        <path d="M0 790 C210 733 422 813 644 756 C853 702 1030 775 1250 724 C1410 687 1512 701 1600 682 L1600 900 L0 900 Z" fill="#dcae7a" opacity=".52"/>
+        <rect x="105" y="612" width="398" height="24" rx="12" fill="#8d5d3d" opacity=".58"/>
+        <rect x="147" y="490" width="286" height="122" rx="18" fill="#fdf8ef" stroke="#8d5d3d" stroke-width="10"/>
+        <rect x="178" y="520" width="224" height="20" rx="10" fill="#dcae7a"/>
+        <rect x="178" y="558" width="154" height="16" rx="8" fill="#c98b56" opacity=".88"/>
+        <rect x="184" y="640" width="236" height="18" rx="9" fill="#6b4a32" opacity=".34"/>
+        <g opacity=".45" fill="none" stroke="#8d5d3d" stroke-width="3">
+          <path d="M1140 602 h310"/>
+          <path d="M1190 645 h210"/>
+          <path d="M1238 688 h134"/>
+        </g>
+        <g opacity=".22" fill="#8d5d3d">
+          <circle cx="96" cy="112" r="5"/><circle cx="142" cy="112" r="5"/><circle cx="188" cy="112" r="5"/>
+          <circle cx="1410" cy="508" r="5"/><circle cx="1456" cy="508" r="5"/><circle cx="1502" cy="508" r="5"/>
+        </g>
+      </svg>
+    `),
+  },
+  {
+    id: "dark",
+    textColor: "#f6f1e8",
+    background: svgBackground(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+        <rect width="1600" height="900" fill="#151515"/>
+        <rect width="1600" height="900" fill="#0d2d46" opacity=".54"/>
+        <path d="M0 0 H1600 V900 H0 Z" fill="none" stroke="#2d5f7e" stroke-width="2" opacity=".18"/>
+        <g opacity=".24" stroke="#77a9c8" stroke-width="2">
+          <path d="M0 160 H1600"/><path d="M0 320 H1600"/><path d="M0 480 H1600"/><path d="M0 640 H1600"/><path d="M0 800 H1600"/>
+          <path d="M160 0 V900"/><path d="M320 0 V900"/><path d="M480 0 V900"/><path d="M640 0 V900"/><path d="M960 0 V900"/><path d="M1120 0 V900"/><path d="M1280 0 V900"/><path d="M1440 0 V900"/>
+        </g>
+        <circle cx="1355" cy="175" r="72" fill="#101820" stroke="#e6d4b0" stroke-width="10"/>
+        <path d="M1355 132 V176 L1393 198" stroke="#e6d4b0" stroke-width="9" stroke-linecap="round" fill="none"/>
+        <rect x="1140" y="576" width="330" height="38" rx="19" fill="#06121d" opacity=".86"/>
+        <rect x="1068" y="390" width="278" height="176" rx="20" fill="#f1c85f" opacity=".92"/>
+        <path d="M1068 390 L1208 304 L1346 390 Z" fill="#f6dc8d"/>
+        <rect x="1170" y="456" width="142" height="88" rx="10" fill="#102d47" stroke="#e6d4b0" stroke-width="8"/>
+        <rect x="100" y="618" width="500" height="34" rx="17" fill="#06121d" opacity=".82"/>
+        <g fill="#f6f1e8" opacity=".86">
+          <rect x="180" y="512" width="230" height="24" rx="12"/>
+          <rect x="156" y="548" width="310" height="24" rx="12"/>
+          <rect x="136" y="584" width="364" height="24" rx="12"/>
+        </g>
+        <g opacity=".28" fill="#e6d4b0">
+          <circle cx="222" cy="170" r="4"/><circle cx="270" cy="170" r="4"/><circle cx="318" cy="170" r="4"/>
+          <circle cx="214" cy="220" r="4"/><circle cx="262" cy="220" r="4"/><circle cx="310" cy="220" r="4"/>
+        </g>
+      </svg>
+    `),
+  },
+] satisfies Array<{ id: string; textColor: string; background: string }>;
+
+type ScreensaverDraft = Pick<AppConfig, "textColor" | "background"> & {
+  customImage: string;
+};
 
 /** 过滤掉工作时段等待带来的超长倒计时，只展示真实提醒间隔范围内的时间 */
 function normalizeNextFire(seconds: number): number | null {
@@ -130,6 +266,37 @@ function formatTrialRemaining(seconds: number): string {
   if (seconds <= 0) return "已结束";
   const days = Math.ceil(seconds / (24 * 60 * 60));
   return `剩余 ${days} 天`;
+}
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function offsetDate(days: number): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+function sumStatsSince(stats: ReminderStats, start: Date): number {
+  const startKey = dateKey(start);
+  return stats.days
+    .filter((item) => item.date >= startKey)
+    .reduce((sum, item) => sum + item.completed, 0);
+}
+
+function buildLastSevenDays(stats: ReminderStats) {
+  const map = new Map(stats.days.map((item) => [item.date, item.completed]));
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = offsetDate(index - 6);
+    const key = dateKey(date);
+    return {
+      key,
+      label: `${date.getMonth() + 1}/${date.getDate()}`,
+      completed: map.get(key) || 0,
+    };
+  });
 }
 
 /** 设置页分区标题，统一标题和描述的视觉间距 */
@@ -256,7 +423,10 @@ function TimeSelect(props: { id: string; value: number; onChange: (value: number
 /** 主设置页，聚合提醒、外观、白名单、通用设置和授权管理 */
 export default function Settings() {
   const [cfg, setCfg] = useState<AppConfig>(DEFAULT_CONFIG);
+  const savedCfgRef = useRef<AppConfig>(DEFAULT_CONFIG);
+  const sectionRef = useRef<Section>("stats");
   const [license, setLicense] = useState<LicenseStatus | null>(null);
+  const [stats, setStats] = useState<ReminderStats>(EMPTY_STATS);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activating, setActivating] = useState(false);
@@ -265,34 +435,65 @@ export default function Settings() {
   const [licenseKey, setLicenseKey] = useState("");
   const [licenseError, setLicenseError] = useState("");
   const [machineCopied, setMachineCopied] = useState(false);
-  const [section, setSection] = useState<Section>("general");
+  const [section, setSection] = useState<Section>("stats");
+  const [screensaverOpen, setScreensaverOpen] = useState(false);
+  const [screensaverDraft, setScreensaverDraft] = useState<ScreensaverDraft>({
+    textColor: DEFAULT_CONFIG.textColor,
+    background: { ...DEFAULT_CONFIG.background },
+    customImage: DEFAULT_CONFIG.customScreensaverImage,
+  });
 
   const [bgUri, setBgUri] = useState("");
+  const [screensaverDraftBgUri, setScreensaverDraftBgUri] = useState("");
   const [procList, setProcList] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [procFilter, setProcFilter] = useState("");
 
   useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
+  const storeSavedConfig = useCallback((next: AppConfig) => {
+    savedCfgRef.current = next;
+  }, []);
+
+  useEffect(() => {
     let unlistenConfig: (() => void) | undefined;
     let unlistenLicense: (() => void) | undefined;
+    let unlistenStats: (() => void) | undefined;
     (async () => {
-      const [c, l] = await Promise.all([getConfig(), getLicenseStatus()]);
+      const [c, l, s] = await Promise.all([getConfig(), getLicenseStatus(), getStats()]);
       setCfg(c);
+      storeSavedConfig(c);
       setLicense(l);
+      setStats(s);
       setSkipText(c.skipProcesses.join("\n"));
       setLoaded(true);
       unlistenConfig = await onConfigChanged((n) => {
-        setCfg(n);
-        setSkipText(n.skipProcesses.join("\n"));
+        storeSavedConfig(n);
+        const currentSection = sectionRef.current;
+        if (currentSection === "stats" || currentSection === "license") {
+          setCfg(n);
+          setSkipText(n.skipProcesses.join("\n"));
+          return;
+        }
+        setCfg((prev) => ({
+          ...prev,
+          theme: n.theme,
+          paused: n.paused,
+          customScreensaverImage: n.customScreensaverImage,
+        }));
       });
       unlistenLicense = await onLicenseChanged(setLicense);
+      unlistenStats = await onStatsChanged(setStats);
     })();
     return () => {
       unlistenConfig?.();
       unlistenLicense?.();
+      unlistenStats?.();
     };
-  }, []);
+  }, [storeSavedConfig]);
 
   useEffect(() => {
     let t: number | undefined;
@@ -324,9 +525,39 @@ export default function Settings() {
     }
   }, [cfg.background]);
 
+  useEffect(() => {
+    if (screensaverDraft.customImage) {
+      loadImageDataUri(screensaverDraft.customImage)
+        .then(setScreensaverDraftBgUri)
+        .catch(() => setScreensaverDraftBgUri(""));
+    } else {
+      setScreensaverDraftBgUri("");
+    }
+  }, [screensaverDraft.customImage]);
+
   const update = useCallback(<K extends keyof AppConfig>(k: K, v: AppConfig[K]) => {
     setCfg((p) => ({ ...p, [k]: v }));
   }, []);
+
+  const resetConfigDraft = useCallback(() => {
+    const current = savedCfgRef.current;
+    setCfg(current);
+    setSkipText(current.skipProcesses.join("\n"));
+  }, []);
+
+  const switchSection = (next: Section) => {
+    if (next !== section) {
+      resetConfigDraft();
+    }
+    setSection(next);
+  };
+
+  const changeTheme = async (theme: ThemeMode) => {
+    setCfg((prev) => ({ ...prev, theme }));
+    const fresh = await apiSetConfig({ ...savedCfgRef.current, theme });
+    storeSavedConfig(fresh);
+    setCfg((prev) => ({ ...prev, theme: fresh.theme }));
+  };
 
   const intervalMin = Math.round(cfg.intervalSecs / 60);
   const intervalErr = intervalMin < INTERVAL_MIN_MIN || intervalMin > INTERVAL_MAX_MIN;
@@ -337,6 +568,7 @@ export default function Settings() {
   const inWorkingReminderWindow = isInWorkingReminderWindow(cfg, workDays);
   const hasError = intervalErr || holdErr || workingHoursTimeErr || workingHoursDaysErr;
   const isEntitled = license?.state === "trial" || license?.state === "licensed";
+  const showSaveFooter = section !== "stats" && section !== "license";
   const licenseStateText =
     license?.state === "licensed"
       ? "已授权"
@@ -369,6 +601,12 @@ export default function Settings() {
         : license
           ? formatTrialRemaining(license.trialRemainingSecs)
           : "—";
+  const todayCompleted =
+    stats.days.find((item) => item.date === dateKey(new Date()))?.completed || 0;
+  const weekStart = offsetDate(-weekdayIndex(new Date()));
+  const weekCompleted = sumStatsSince(stats, weekStart);
+  const lastSevenDays = buildLastSevenDays(stats);
+  const maxSevenDayCompleted = Math.max(...lastSevenDays.map((item) => item.completed), 1);
 
   const save = async () => {
     if (hasError) return;
@@ -383,6 +621,7 @@ export default function Settings() {
       await setAutostart(next.autostart);
       const fresh = await getConfig();
       setCfg(fresh);
+      storeSavedConfig(fresh);
       setSkipText(fresh.skipProcesses.join("\n"));
       setNextFire(normalizeNextFire(await getNextFireSecs()));
     } finally {
@@ -398,7 +637,7 @@ export default function Settings() {
 
   const trigger = async () => {
     if (!isEntitled) {
-      setSection("license");
+      switchSection("license");
       setLicenseError("试用已结束，购买授权后可继续使用");
       return;
     }
@@ -408,7 +647,7 @@ export default function Settings() {
   const submitLicense = async () => {
     const key = licenseKey.trim();
     if (!key) {
-      setLicenseError("请输入 License Key");
+      setLicenseError("请输入授权码");
       return;
     }
     setActivating(true);
@@ -433,23 +672,119 @@ export default function Settings() {
   };
 
   const removeLicense = async () => {
-    const confirmed = window.confirm(
-      "移除后此设备需要重新输入 License Key 才能恢复授权，确定继续吗",
-    );
+    const confirmed = window.confirm("移除后此设备需要重新输入授权码才能恢复授权，确定继续吗");
     if (!confirmed) return;
     const next = await deactivateLicense();
     setLicense(next);
     setNextFire(normalizeNextFire(await getNextFireSecs()));
   };
 
-  const pickImage = async () => {
+  const applyReminderTemplate = (templateId: string) => {
+    const template = REMINDER_TEMPLATES.find((item) => item.id === templateId);
+    if (!template) return;
+    const confirmed = window.confirm("应用模板会更新提醒文案、间隔和倒计时，是否继续");
+    if (!confirmed) return;
+    setCfg((prev) => ({
+      ...prev,
+      ...template.config,
+    }));
+  };
+
+  const resetScreensaverDraft = () => {
+    setScreensaverDraft((prev) => ({
+      textColor: cfg.textColor,
+      background: { ...cfg.background },
+      customImage:
+        cfg.customScreensaverImage ||
+        (cfg.background.kind === "image" ? cfg.background.value : prev.customImage),
+    }));
+  };
+
+  const openScreensaverDialog = () => {
+    resetScreensaverDraft();
+    setScreensaverOpen(true);
+  };
+
+  const applyScreensaverPreset = (presetId: string) => {
+    const preset = SCREENSAVER_PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+    setScreensaverDraft((prev) => ({
+      ...prev,
+      textColor: preset.textColor,
+      background: { kind: "color", value: preset.background },
+    }));
+  };
+
+  const selectCustomScreensaver = () => {
+    if (!screensaverDraft.customImage) {
+      void pickScreensaverImage();
+      return;
+    }
+    setScreensaverDraft((prev) => ({
+      ...prev,
+      background: { kind: "image", value: prev.customImage },
+    }));
+  };
+
+  const closeScreensaverDialog = (visible: boolean) => {
+    if (visible) {
+      resetScreensaverDraft();
+    }
+    setScreensaverOpen(visible);
+  };
+
+  const confirmScreensaverDialog = async () => {
+    const fresh = await apiSetConfig({
+      ...savedCfgRef.current,
+      textColor: screensaverDraft.textColor,
+      background: { ...screensaverDraft.background },
+      customScreensaverImage: screensaverDraft.customImage,
+    });
+    storeSavedConfig(fresh);
+    setCfg((prev) => ({
+      ...prev,
+      textColor: fresh.textColor,
+      background: { ...fresh.background },
+      customScreensaverImage: fresh.customScreensaverImage,
+    }));
+    setScreensaverOpen(false);
+  };
+
+  const previewScreensaver = async () => {
+    await previewOverlay({
+      ...cfg,
+      textColor: screensaverDraft.textColor,
+      background: { ...screensaverDraft.background },
+    });
+  };
+
+  const clearStats = async () => {
+    const confirmed = window.confirm("清空后无法恢复，确定清空提醒统计吗");
+    if (!confirmed) return;
+    setStats(await resetStats());
+  };
+
+  const pickScreensaverImage = async () => {
     const selected = await open({
       multiple: false,
       directory: false,
       filters: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
     });
     if (typeof selected === "string") {
-      update("background", { kind: "image", value: selected });
+      setScreensaverDraft((prev) => ({
+        ...prev,
+        background: { kind: "image", value: selected },
+        customImage: selected,
+      }));
+      const fresh = await apiSetConfig({
+        ...savedCfgRef.current,
+        customScreensaverImage: selected,
+      });
+      storeSavedConfig(fresh);
+      setCfg((prev) => ({
+        ...prev,
+        customScreensaverImage: fresh.customScreensaverImage,
+      }));
     }
   };
 
@@ -496,6 +831,14 @@ export default function Settings() {
       : bgUri
         ? `url(${bgUri}) center/cover no-repeat`
         : "#000";
+  const currentScreensaver =
+    cfg.background.kind === "color"
+      ? SCREENSAVER_PRESETS.find(
+          (item) => item.background.toLowerCase() === cfg.background.value.toLowerCase(),
+        )
+      : undefined;
+  const currentScreensaverName =
+    cfg.background.kind === "image" ? "自定义图片" : currentScreensaver ? "预设屏保" : "自定义颜色";
 
   if (!loaded) {
     return (
@@ -536,7 +879,7 @@ export default function Settings() {
             return (
               <button
                 key={item.id}
-                onClick={() => setSection(item.id)}
+                onClick={() => switchSection(item.id)}
                 className={
                   "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors " +
                   (section === item.id ? "bg-primary text-primary-foreground" : "hover:bg-accent")
@@ -573,7 +916,7 @@ export default function Settings() {
                     <Label htmlFor="theme">主题配色</Label>
                     <Select
                       value={cfg.theme}
-                      onValueChange={(value) => update("theme", value as ThemeMode)}
+                      onValueChange={(value) => void changeTheme(value as ThemeMode)}
                     >
                       <SelectTrigger id="theme" className="h-9 rounded-md bg-background">
                         <SelectValue />
@@ -619,46 +962,73 @@ export default function Settings() {
               <div className="space-y-6">
                 <SectionHeader title="提醒" desc="设置间隔与每次提肛时长" />
                 <div className="space-y-5">
-                  <div className="space-y-2">
-                    <Label htmlFor="interval">提醒间隔</Label>
-                    <NumberField
-                      id="interval"
-                      value={intervalMin}
-                      min={INTERVAL_MIN_MIN}
-                      max={INTERVAL_MAX_MIN}
-                      invalid={intervalErr}
-                      onChange={(v) => update("intervalSecs", v * 60)}
-                      unit="分钟"
-                      hint={`范围 ${INTERVAL_MIN_MIN}–${INTERVAL_MAX_MIN} 分钟`}
-                    />
-                    {intervalErr && (
-                      <p className="text-sm text-destructive">
-                        间隔需在 {INTERVAL_MIN_MIN}–{INTERVAL_MAX_MIN} 分钟之间
+                  <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                    <div className="mb-5">
+                      <div className="text-sm font-medium">提醒节奏</div>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        选择模板，或手动调整提醒间隔和倒计时
                       </p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="hold">每次提肛倒计时</Label>
-                    <NumberField
-                      id="hold"
-                      value={cfg.holdSecs}
-                      min={HOLD_MIN_SECS}
-                      max={HOLD_MAX_SECS}
-                      invalid={holdErr}
-                      onChange={(v) => update("holdSecs", v)}
-                      unit="秒"
-                      hint={`范围 ${HOLD_MIN_SECS}–${HOLD_MAX_SECS} 秒`}
-                    />
-                    {holdErr && (
-                      <p className="text-sm text-destructive">
-                        倒计时需在 {HOLD_MIN_SECS}–{HOLD_MAX_SECS} 秒之间
-                      </p>
-                    )}
-                    {!holdErr && cfg.holdSecs > HOLD_WARN_SECS && (
-                      <p className="text-sm text-amber-500">
-                        超过 {HOLD_WARN_SECS} 秒强度较高，请量力而行
-                      </p>
-                    )}
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="interval">提醒间隔</Label>
+                        <NumberField
+                          id="interval"
+                          value={intervalMin}
+                          min={INTERVAL_MIN_MIN}
+                          max={INTERVAL_MAX_MIN}
+                          invalid={intervalErr}
+                          onChange={(v) => update("intervalSecs", v * 60)}
+                          unit="分钟"
+                          hint={`范围 ${INTERVAL_MIN_MIN}–${INTERVAL_MAX_MIN} 分钟`}
+                        />
+                        {intervalErr && (
+                          <p className="text-sm text-destructive">
+                            间隔需在 {INTERVAL_MIN_MIN}–{INTERVAL_MAX_MIN} 分钟之间
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="hold">每次提肛倒计时</Label>
+                        <NumberField
+                          id="hold"
+                          value={cfg.holdSecs}
+                          min={HOLD_MIN_SECS}
+                          max={HOLD_MAX_SECS}
+                          invalid={holdErr}
+                          onChange={(v) => update("holdSecs", v)}
+                          unit="秒"
+                          hint={`范围 ${HOLD_MIN_SECS}–${HOLD_MAX_SECS} 秒`}
+                        />
+                        {holdErr && (
+                          <p className="text-sm text-destructive">
+                            倒计时需在 {HOLD_MIN_SECS}–{HOLD_MAX_SECS} 秒之间
+                          </p>
+                        )}
+                        {!holdErr && cfg.holdSecs > HOLD_WARN_SECS && (
+                          <p className="text-sm text-amber-500">
+                            超过 {HOLD_WARN_SECS} 秒强度较高，请量力而行
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                      {REMINDER_TEMPLATES.map((item) => (
+                        <button
+                          key={item.id}
+                          className="rounded-xl border bg-background/70 p-3 text-left transition-colors hover:bg-accent"
+                          type="button"
+                          onClick={() => applyReminderTemplate(item.id)}
+                        >
+                          <div className="text-sm font-medium">{item.label}</div>
+                          <div className="mt-1 text-xs leading-5 text-muted-foreground">
+                            {item.desc}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="rounded-2xl border bg-card p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-4">
@@ -749,80 +1119,174 @@ export default function Settings() {
                         onChange={(e) => update("message", e.target.value)}
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="text-color">文字颜色</Label>
-                        <Input
-                          id="text-color"
-                          type="color"
-                          value={cfg.textColor}
-                          onChange={(e) => update("textColor", e.target.value)}
-                          className="h-9 w-full p-1"
-                        />
+
+                    <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div>
+                          <Label>提醒屏保</Label>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            当前使用：{currentScreensaverName}
+                          </p>
+                        </div>
+                        <Button variant="outline" onClick={openScreensaverDialog}>
+                          管理屏保
+                        </Button>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="bg-kind">背景类型</Label>
-                        <Select
-                          value={cfg.background.kind}
-                          onValueChange={(value) =>
-                            update("background", {
-                              kind: value as "color" | "image",
-                              value: value === "color" ? "rgba(0,0,0,0.85)" : "",
-                            })
-                          }
-                        >
-                          <SelectTrigger id="bg-kind" className="h-9 rounded-md bg-background">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="color">纯色</SelectItem>
-                            <SelectItem value="image">本地图片</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    {cfg.background.kind === "color" ? (
-                      <div className="space-y-2">
-                        <Label htmlFor="bg-value">颜色值（CSS）</Label>
-                        <Input
-                          id="bg-value"
-                          value={cfg.background.value}
-                          onChange={(e) =>
-                            update("background", {
-                              ...cfg.background,
-                              value: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label>图片文件</Label>
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" onClick={pickImage}>
-                            <FolderOpen className="h-4 w-4" />
-                            选择图片
-                          </Button>
-                          <span className="truncate text-sm text-muted-foreground">
-                            {cfg.background.value || "未选择"}
+                      <div
+                        className="mt-4 grid aspect-[3/1] w-full grid-rows-[1fr_auto_1fr] rounded-xl border px-4 py-4"
+                        style={{ background: bgPreview, color: cfg.textColor }}
+                      >
+                        <span className="row-start-2 text-center text-2xl font-semibold leading-none drop-shadow">
+                          {cfg.message || "提肛时间到"}
+                        </span>
+                        <div className="row-start-3 flex items-center justify-center">
+                          <span className="font-mono text-sm font-bold tabular-nums drop-shadow">
+                            {formatDuration(cfg.holdSecs)}
                           </span>
                         </div>
                       </div>
-                    )}
-                  </div>
-                  <div
-                    className="grid aspect-video w-full grid-rows-[1fr_auto_1fr] rounded-lg border px-6 py-6"
-                    style={{ background: bgPreview, color: cfg.textColor }}
-                  >
-                    <span className="row-start-2 text-center text-4xl font-semibold leading-none drop-shadow">
-                      {cfg.message || "提肛时间到"}
-                    </span>
-                    <div className="row-start-3 flex items-center justify-center">
-                      <span className="font-mono text-xl font-bold tabular-nums drop-shadow">
-                        {formatDuration(cfg.holdSecs)}
-                      </span>
                     </div>
                   </div>
+
+                  <Dialog open={screensaverOpen} onOpenChange={closeScreensaverDialog}>
+                    <DialogContent className="max-h-[94vh] max-w-[760px] overflow-hidden p-0">
+                      <div className="relative">
+                        <div className="flex max-h-[94vh] flex-col">
+                          <DialogHeader className="border-b px-6 py-5 pr-14">
+                            <div className="flex items-center justify-between gap-5">
+                              <DialogTitle>设置提醒屏保</DialogTitle>
+                              <div className="flex items-center gap-3">
+                                <label
+                                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                                  htmlFor="text-color"
+                                >
+                                  文字颜色
+                                  <Input
+                                    id="text-color"
+                                    type="color"
+                                    value={screensaverDraft.textColor}
+                                    onChange={(e) =>
+                                      setScreensaverDraft((prev) => ({
+                                        ...prev,
+                                        textColor: e.target.value,
+                                      }))
+                                    }
+                                    className="h-8 w-12 p-1"
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          </DialogHeader>
+
+                          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                            <section className="space-y-3">
+                              <h3 className="text-sm font-medium">自定义</h3>
+                              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                <button
+                                  className="relative overflow-hidden rounded-md text-left outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                  type="button"
+                                  onClick={selectCustomScreensaver}
+                                >
+                                  {screensaverDraftBgUri ? (
+                                    <span
+                                      className={cn(
+                                        "grid aspect-video w-full grid-rows-[1fr_auto_1fr] rounded-md border bg-cover bg-center px-3 py-3 transition-colors hover:border-primary",
+                                        screensaverDraft.background.kind === "image" &&
+                                          "border-primary",
+                                      )}
+                                      style={{
+                                        backgroundImage: `url(${screensaverDraftBgUri})`,
+                                        color: screensaverDraft.textColor,
+                                      }}
+                                    >
+                                      {screensaverDraft.background.kind === "image" && (
+                                        <span className="absolute right-3 top-3 rounded-full bg-primary p-1 text-primary-foreground">
+                                          <Check className="h-3.5 w-3.5" />
+                                        </span>
+                                      )}
+                                      <span className="row-start-2 text-center text-base font-semibold leading-none drop-shadow">
+                                        {cfg.message || "提肛时间到"}
+                                      </span>
+                                      <span className="row-start-3 flex items-center justify-center font-mono text-xs font-bold tabular-nums drop-shadow">
+                                        {formatDuration(cfg.holdSecs)}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    <span className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:bg-accent">
+                                      <Plus className="h-5 w-5" />
+                                      添加本地图片
+                                    </span>
+                                  )}
+                                </button>
+                                {screensaverDraft.customImage && (
+                                  <button
+                                    className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:bg-accent"
+                                    type="button"
+                                    onClick={pickScreensaverImage}
+                                  >
+                                    <Plus className="h-5 w-5" />
+                                    更换图片
+                                  </button>
+                                )}
+                              </div>
+                            </section>
+
+                            <section className="space-y-3">
+                              <h3 className="text-sm font-medium">预设</h3>
+                              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
+                                {SCREENSAVER_PRESETS.map((item) => {
+                                  const selected =
+                                    screensaverDraft.background.kind === "color" &&
+                                    screensaverDraft.background.value.toLowerCase() ===
+                                      item.background.toLowerCase();
+
+                                  return (
+                                    <button
+                                      key={item.id}
+                                      className="group relative overflow-hidden rounded-md text-left outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                      type="button"
+                                      onClick={() => applyScreensaverPreset(item.id)}
+                                    >
+                                      {selected && (
+                                        <span className="absolute right-3 top-3 rounded-full bg-primary p-1 text-primary-foreground">
+                                          <Check className="h-3.5 w-3.5" />
+                                        </span>
+                                      )}
+                                      <span
+                                        className={cn(
+                                          "grid aspect-video w-full grid-rows-[1fr_auto_1fr] rounded-md border px-3 py-3 transition-colors group-hover:border-primary",
+                                          selected && "border-primary",
+                                        )}
+                                        style={{
+                                          background: item.background,
+                                          color: item.textColor,
+                                        }}
+                                      >
+                                        <span className="row-start-2 text-center text-base font-semibold leading-none drop-shadow">
+                                          {cfg.message || "提肛时间到"}
+                                        </span>
+                                        <span className="row-start-3 flex items-center justify-center font-mono text-xs font-bold tabular-nums drop-shadow">
+                                          {formatDuration(cfg.holdSecs)}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </section>
+                          </div>
+
+                          <div className="flex justify-end gap-2 border-t bg-background px-6 py-4">
+                            <Button variant="outline" onClick={previewScreensaver}>
+                              <Eye className="h-4 w-4" />
+                              预览
+                            </Button>
+                            <Button onClick={confirmScreensaverDialog}>修改提醒屏保</Button>
+                          </div>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </div>
             )}
@@ -894,9 +1358,65 @@ export default function Settings() {
               </div>
             )}
 
+            {section === "stats" && (
+              <div className="space-y-6">
+                <SectionHeader title="统计" desc="回顾提醒完成情况，了解自己的久坐中断节奏" />
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    ["今日完成", todayCompleted, "今天自然结束的提醒"],
+                    ["本周完成", weekCompleted, "从本周一开始统计"],
+                    ["连续天数", stats.currentStreakDays, "连续有完成记录的天数"],
+                    ["累计完成", stats.totalCompleted, "包含手动触发完成"],
+                  ].map(([label, value, hint]) => (
+                    <div key={label} className="rounded-2xl border bg-card p-5 shadow-sm">
+                      <div className="text-sm text-muted-foreground">{label}</div>
+                      <div className="mt-3 text-4xl font-semibold tracking-tight">{value}</div>
+                      <div className="mt-2 text-xs text-muted-foreground">{hint}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className="mb-5 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-medium">最近 7 天</div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        每天完成提醒的次数，适合观察自己的久坐中断节奏
+                      </p>
+                    </div>
+                    <Button variant="outline" onClick={clearStats}>
+                      <RotateCcw className="h-4 w-4" />
+                      清空统计
+                    </Button>
+                  </div>
+                  <div className="grid h-56 grid-cols-7 items-end gap-3">
+                    {lastSevenDays.map((item) => (
+                      <div key={item.key} className="flex h-full flex-col justify-end gap-2">
+                        <div className="flex flex-1 items-end justify-center rounded-xl bg-muted/45 px-2 py-2">
+                          <div
+                            className="w-full rounded-lg bg-primary transition-all"
+                            style={{
+                              height:
+                                item.completed === 0
+                                  ? 0
+                                  : `${Math.max(8, (item.completed / maxSevenDayCompleted) * 100)}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="text-center text-xs text-muted-foreground">
+                          <div className="font-medium text-foreground">{item.completed}</div>
+                          <div>{item.label}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {section === "license" && (
               <div className="space-y-6">
-                <SectionHeader title="授权" desc="管理试用、机器码和 License Key" />
+                <SectionHeader title="授权" desc="管理试用、机器码和授权码" />
 
                 <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
                   <div className="relative p-6">
@@ -1024,7 +1544,7 @@ export default function Settings() {
 
                   <div className="rounded-2xl border bg-card p-5 shadow-sm">
                     <div className="mb-4">
-                      <Label htmlFor="license-key">License Key</Label>
+                      <Label htmlFor="license-key">授权码</Label>
                       <p className="mt-1 text-sm text-muted-foreground">
                         粘贴授权码并激活，授权成功后会立即恢复提醒
                       </p>
@@ -1053,13 +1573,15 @@ export default function Settings() {
             )}
           </div>
         </div>
-        <footer className="border-t bg-background">
-          <div className="flex items-center justify-end gap-2 px-8 py-3">
-            <Button onClick={save} disabled={saving || hasError}>
-              保存
-            </Button>
-          </div>
-        </footer>
+        {showSaveFooter && (
+          <footer className="border-t bg-background">
+            <div className="flex items-center justify-end gap-2 px-8 py-3">
+              <Button onClick={save} disabled={saving || hasError}>
+                保存
+              </Button>
+            </div>
+          </footer>
+        )}
       </main>
     </div>
   );

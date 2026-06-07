@@ -152,7 +152,7 @@ async fn fire(
         return;
     }
 
-    if let Err(e) = overlay.show(app, &cfg).await {
+    if let Err(e) = overlay.show(app, &cfg, false).await {
         log::warn!("打开覆盖窗口失败：{e:#}");
     }
     // 下次时间从覆盖结束后开始算
