@@ -23,7 +23,7 @@ Tauri 主应用前端，负责设置页、授权页、提醒覆盖页和外观�
 - 默认端口：`127.0.0.1:17879`
 - Vite 配置：`apps/landing/vite.config.ts`
 - 构建输出：`dist-landing/`
-- 下载清单：默认读取 `https://kegel-reminder-downloads.wu-clan.cc/latest.json`
+- 下载清单：生产环境默认读取同源 `/api/latest`，由 Cloudflare Pages Function 转发 R2 最新清单
 
 ## license-admin
 

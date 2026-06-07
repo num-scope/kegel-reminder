@@ -27,44 +27,10 @@ const fallbackDownloadBaseUrl = "https://kegel-reminder-downloads.wu-clan.cc";
 const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev";
 const supportUrl = "https://discord.gg/pwarjsVDGK";
 
-const fallbackManifest: ReleaseManifest = {
-  version: "0.0.1",
-  tag: "v0.0.1",
-  releasedAt: "",
-  assets: [
-    {
-      platform: "windows",
-      arch: "x64",
-      file: "kegel-reminder-0.0.1-windows-x64.exe",
-      size: 0,
-      sha256: "",
-      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-windows-x64.exe`,
-    },
-    {
-      platform: "macos",
-      arch: "arm64",
-      file: "kegel-reminder-0.0.1-macos-arm64.dmg",
-      size: 0,
-      sha256: "",
-      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-macos-arm64.dmg`,
-    },
-    {
-      platform: "macos",
-      arch: "x64",
-      file: "kegel-reminder-0.0.1-macos-x64.dmg",
-      size: 0,
-      sha256: "",
-      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-macos-x64.dmg`,
-    },
-    {
-      platform: "linux",
-      arch: "x64",
-      file: "kegel-reminder-0.0.1-linux-x64.AppImage",
-      size: 0,
-      sha256: "",
-      url: `${fallbackDownloadBaseUrl}/releases/v0.0.1/kegel-reminder-0.0.1-linux-x64.AppImage`,
-    },
-  ],
+type ReleaseManifestState = {
+  manifest: ReleaseManifest | null;
+  loading: boolean;
+  error: string;
 };
 
 const platformNames: Record<Platform, string> = {
@@ -234,40 +200,72 @@ function normalizeReleaseManifest(manifest: ReleaseManifest): ReleaseManifest {
   };
 }
 
-function useReleaseManifest() {
-  const [manifest, setManifest] = useState<ReleaseManifest>(() =>
-    normalizeReleaseManifest(fallbackManifest),
+function manifestRequestUrl() {
+  const url = new URL(landingReleaseManifestUrl, window.location.origin);
+  url.searchParams.set("_", String(Date.now()));
+  return url.toString();
+}
+
+function isReleaseManifest(value: unknown): value is ReleaseManifest {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<ReleaseManifest>;
+  return (
+    typeof item.version === "string" &&
+    typeof item.tag === "string" &&
+    typeof item.releasedAt === "string" &&
+    Array.isArray(item.assets)
   );
+}
+
+function useReleaseManifest(): ReleaseManifestState {
+  const [state, setState] = useState<ReleaseManifestState>({
+    manifest: null,
+    loading: true,
+    error: "",
+  });
+
   useEffect(() => {
-    let active = true;
-    fetch(landingReleaseManifestUrl, { cache: "no-store" })
+    const controller = new AbortController();
+    fetch(manifestRequestUrl(), {
+      cache: "no-store",
+      headers: { "cache-control": "no-cache" },
+      signal: controller.signal,
+    })
       .then((response) => {
         if (!response.ok) throw new Error(`manifest ${response.status}`);
-        return response.json() as Promise<ReleaseManifest>;
+        return response.json() as Promise<unknown>;
       })
       .then((value) => {
-        if (!active) return undefined;
-        setManifest(normalizeReleaseManifest(value));
+        if (!isReleaseManifest(value)) throw new Error("invalid manifest");
+        setState({
+          manifest: normalizeReleaseManifest(value),
+          loading: false,
+          error: "",
+        });
         return undefined;
       })
-      .catch(() => {
-        if (!active) return undefined;
+      .catch((error) => {
+        if (controller.signal.aborted) return undefined;
+        setState({
+          manifest: null,
+          loading: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
         return undefined;
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, []);
 
-  return manifest;
+  return state;
 }
 
 function App() {
-  const manifest = useReleaseManifest();
+  const release = useReleaseManifest();
   const { mode, effectiveTheme, setMode } = useLandingTheme();
   const currentPlatform = useMemo(detectPlatform, []);
   const primaryAsset =
-    manifest.assets.find((asset) => asset.platform === currentPlatform) || manifest.assets[0];
+    release.manifest?.assets.find((asset) => asset.platform === currentPlatform) ||
+    release.manifest?.assets[0];
 
   return (
     <main>
@@ -276,7 +274,7 @@ function App() {
         effectiveTheme={effectiveTheme}
         onThemeToggle={() => setMode(effectiveTheme === "dark" ? "light" : "dark")}
       />
-      <Hero manifest={manifest} primaryAsset={primaryAsset} />
+      <Hero primaryAsset={primaryAsset} release={release} />
       <Partners />
       <FeatureOne />
       <FeatureTwo />
@@ -284,7 +282,7 @@ function App() {
       <Stats />
       <Integrations />
       <IntegrationsCta />
-      <Pricing manifest={manifest} currentPlatform={currentPlatform} />
+      <Pricing currentPlatform={currentPlatform} release={release} />
       <Faq />
       <Testimonials />
       <SupportCta />
@@ -381,10 +379,10 @@ function Header({
 }
 
 function Hero({
-  manifest,
+  release,
   primaryAsset,
 }: {
-  manifest: ReleaseManifest;
+  release: ReleaseManifestState;
   primaryAsset?: ReleaseAsset;
 }) {
   return (
@@ -399,10 +397,17 @@ function Hero({
           <a className="primary-link" href={primaryAsset.url}>
             <Download size={16} /> 下载 {assetLabel(primaryAsset)}
           </a>
-        ) : null}
+        ) : (
+          <a className="primary-link disabled" href={supportUrl} target="_blank" rel="noreferrer">
+            <Download size={16} /> 获取下载支持
+          </a>
+        )}
       </div>
       <div className="hero-meta">
-        <span>当前版本 {manifest.version}</span>
+        <span>
+          {release.manifest ? `当前版本 ${release.manifest.version}` : "正在读取最新版本"}
+        </span>
+        {release.error ? <span>下载清单暂时无法读取</span> : null}
       </div>
       <figure className="hero-shot">
         <img src="/desktop-overlay-real.png" alt="提肛了吗触发提醒后的真实全屏提醒截图" />
@@ -579,10 +584,10 @@ function IntegrationsCta() {
 }
 
 function Pricing({
-  manifest,
+  release,
   currentPlatform,
 }: {
-  manifest: ReleaseManifest;
+  release: ReleaseManifestState;
   currentPlatform: Platform;
 }) {
   const platforms: Platform[] = ["windows", "macos", "linux"];
@@ -632,28 +637,38 @@ function Pricing({
       <div id="download" className="download-panel">
         <div>
           <h3>下载</h3>
-          <p>当前版本 {manifest.version}</p>
+          <p>{release.manifest ? `当前版本 ${release.manifest.version}` : "正在读取最新版本"}</p>
         </div>
-        <div className="download-grid">
-          {platforms.map((platform) => {
-            const assets = manifest.assets.filter((asset) => asset.platform === platform);
-            return (
-              <section className={platform === currentPlatform ? "preferred" : ""} key={platform}>
-                <header>
-                  <h4>{platformNames[platform]}</h4>
-                  <p>{platform === currentPlatform ? "推荐下载" : "桌面版本"}</p>
-                </header>
-                {assets.map((asset) => (
-                  <a href={asset.url} key={`${asset.file}-${asset.sha256 || asset.url}`}>
-                    <span>{assetLabel(asset)}</span>
-                    <small>{formatSize(asset.size)}</small>
-                    <Download size={15} />
-                  </a>
-                ))}
-              </section>
-            );
-          })}
-        </div>
+        {release.manifest ? (
+          <div className="download-grid">
+            {platforms.map((platform) => {
+              const assets = release.manifest.assets.filter((asset) => asset.platform === platform);
+              return (
+                <section className={platform === currentPlatform ? "preferred" : ""} key={platform}>
+                  <header>
+                    <h4>{platformNames[platform]}</h4>
+                    <p>{platform === currentPlatform ? "推荐下载" : "桌面版本"}</p>
+                  </header>
+                  {assets.map((asset) => (
+                    <a href={asset.url} key={`${asset.file}-${asset.sha256 || asset.url}`}>
+                      <span>{assetLabel(asset)}</span>
+                      <small>{formatSize(asset.size)}</small>
+                      <Download size={15} />
+                    </a>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="download-empty">
+            <strong>{release.loading ? "正在读取下载清单" : "下载清单暂时无法读取"}</strong>
+            <p>请稍后刷新页面，或通过 Discord 获取最新安装包</p>
+            <a href={supportUrl} target="_blank" rel="noreferrer">
+              联系支持
+            </a>
+          </div>
+        )}
       </div>
     </section>
   );

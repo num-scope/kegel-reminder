@@ -9,9 +9,7 @@ const workspaceRoot = path.resolve(root, "../..");
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, workspaceRoot, "");
   const manifestUrl =
-    env.LANDING_RELEASE_MANIFEST_URL ||
-    env.VITE_LANDING_RELEASE_MANIFEST_URL ||
-    "https://kegel-reminder-downloads.wu-clan.cc/latest.json";
+    env.LANDING_RELEASE_MANIFEST_URL || env.VITE_LANDING_RELEASE_MANIFEST_URL || "/api/latest";
 
   return {
     root,

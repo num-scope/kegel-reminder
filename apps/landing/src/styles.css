@@ -297,6 +297,47 @@ main {
   border: 1px solid var(--line);
 }
 
+.primary-link.disabled {
+  color: var(--text);
+  background: var(--secondary-bg);
+  border-color: var(--line);
+}
+
+.download-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 28px;
+  text-align: center;
+  background: var(--soft-bg);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.download-empty strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.download-empty p {
+  max-width: 360px;
+  margin: 0;
+}
+
+.download-empty a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 15px;
+  color: var(--button-text);
+  font-size: 13px;
+  font-weight: 850;
+  background: var(--orange);
+  border-radius: 999px;
+}
+
 .hero-meta {
   display: flex;
   flex-wrap: wrap;

@@ -125,11 +125,13 @@ pnpm landing:dev
 pnpm landing:build
 ```
 
-默认会从 `https://kegel-reminder-downloads.wu-clan.cc/latest.json` 读取下载清单。需要覆盖时可在构建环境配置：
+生产环境默认通过 Cloudflare Pages Function 的同源接口 `/api/latest` 读取最新下载清单，再由服务端转发 R2 的 `latest.json`，避免浏览器跨域读取 R2 失败。需要覆盖时可在构建环境配置：
 
 ```bash
 LANDING_RELEASE_MANIFEST_URL=https://example.com/latest.json
 ```
+
+如果部署到 Cloudflare Pages，确保仓库根目录的 `functions/api/latest.js` 一起部署。可选配置 `RELEASE_MANIFEST_URL` 覆盖服务端实际读取的 R2 清单地址
 
 ## 版本与发布
 
