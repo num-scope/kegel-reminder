@@ -1,48 +1,80 @@
 # 提肛了吗 · kegel-reminder
 
-跨平台桌面提醒工具：定时在所有屏幕上弹出全屏置顶覆盖窗口，提醒你做凯格尔运动（提肛），倒计时结束后自动关闭
+面向长期电脑工作者的跨平台桌面提醒工具。应用会按配置在所有屏幕上显示全屏倒计时提醒，用明确的桌面中断帮助你结束连续久坐
 
-支持 Windows / macOS / Linux，基于 Tauri 2 + React + TypeScript
+产品名叫“提肛了吗”，但提醒内容完全可自定义，也可以用于起身活动、补水、拉伸、眺望远处或活动肩颈
+
+支持 Windows / macOS / Linux，桌面端基于 Tauri 2 + React + TypeScript
 
 ## 功能
 
 - 提醒间隔：30 分钟 – 2 小时
 - 单次倒计时：30 – 300 秒，超过 2 分钟会提示强度偏高
-- 自定义提示文字、文字颜色和背景（纯色或本地图片）
+- 自定义提示文字、文字颜色和背景，支持纯色或本地图片
 - 多屏全屏覆盖，倒计时结束前阻止常见关闭操作
 - 托盘常驻：打开设置、立即触发、暂停/恢复、退出
 - 白名单：前台进程命中时跳过本轮提醒
-- 开机自启、静默启动、亮色/暗色/跟随系统主题
-- 7 天全功能试用，支持离线 License Key 激活
+- 开机自启、静默启动、窗口位置和大小记忆
+- 亮色、暗色、跟随系统主题
+- 7 天全功能试用，激活后授权校验和日常提醒均可离线完成
 
-> ⚠️ 高强度训练可能引起不适，请量力而行
+> 高强度训练可能引起不适，请量力而行
 
-## 开发
+## 项目结构
 
-准备环境：Node.js、pnpm、Rust，以及对应平台的 Tauri 系统依赖
+```text
+apps/
+  desktop/          桌面应用前端
+  landing/          产品落地页
+  license-admin/    授权后台前端
+packages/
+  license-admin-server/  授权后台 Go API 服务
+src-tauri/          Tauri 桌面端后端
+scripts/            构建、检查、版本和发布辅助脚本
+```
+
+## 开发环境
+
+需要准备：
+
+- Node.js `^20.19.0 || >=22.12.0`
+- pnpm 11
+- Rust stable
+- Go 1.23+
+- 对应平台的 Tauri 系统依赖
+
+首次安装：
 
 ```bash
 pnpm install
-pnpm tauri:dev
+cp .env.example .env
 ```
 
-常用命令：
+## 常用命令
 
 ```bash
-pnpm format               # 格式化前端与后端代码
-pnpm check                # 检查格式、Lint、前端构建和后端编译
-pnpm admin:web:dev        # 授权后台前端服务
-pnpm admin:web:build      # 构建授权后台前端
-pnpm admin:server:dev     # 授权后台后端服务
-pnpm admin:server:build   # 构建授权后台后端
-pnpm tauri:dev            # 启动桌面应用开发模式
-pnpm tauri:build          # 当前平台打包
-pnpm tauri icon path.png  # 生成桌面端图标
+pnpm format             # 格式化前端、桌面端 Rust 代码
+pnpm check              # 格式检查、Lint、前端构建、授权后台构建、Go 测试、Cargo check
+pnpm release:check      # 发布前检查，包含版本一致性检查
+
+pnpm tauri:dev          # 启动桌面应用开发模式
+pnpm tauri:build        # 当前平台打包桌面应用
+
+pnpm landing:dev        # 启动落地页开发服务，默认 127.0.0.1:17879
+pnpm landing:build      # 构建落地页到 dist-landing
+
+pnpm admin:web:dev      # 启动授权后台前端，默认 127.0.0.1:17878
+pnpm admin:web:build    # 构建授权后台前端到 dist-license-admin
+pnpm admin:server:dev   # 启动授权后台 Go API，默认 127.0.0.1:17877
+pnpm admin:server:build # 构建授权后台 Go API 到 dist-license-admin
+
+pnpm version:set 0.2.0  # 同步项目版本号
+pnpm version:check      # 检查版本号一致性
 ```
 
-## 授权
+## 授权后台
 
-本地授权管理后台分为前端服务和后端服务，需要开两个终端：
+授权后台由前端和 Go API 两部分组成，需要分别启动：
 
 ```bash
 pnpm admin:server:dev
@@ -51,9 +83,12 @@ pnpm admin:web:dev
 
 首次打开授权后台会创建管理员账号，之后使用管理员账号登录
 
-前端默认地址为 `http://127.0.0.1:17878`，后端默认地址为 `http://127.0.0.1:17877`
+默认地址：
 
-授权后台配置使用根目录 `.env`，可参考 `.env.example`
+- 前端：`http://127.0.0.1:17878`
+- 后端：`http://127.0.0.1:17877`
+
+根目录必须存在 `.env`，可从 `.env.example` 复制：
 
 ```bash
 cp .env.example .env
@@ -62,18 +97,45 @@ cp .env.example .env
 常用配置：
 
 - `LICENSE_ADMIN_API_BIND`：后端监听地址
-- `LICENSE_ADMIN_API_PORT`：后端端口
+- `LICENSE_ADMIN_API_PORT`：后端监听端口
 - `LICENSE_ADMIN_WEB_HOST`：前端开发服务监听地址
 - `LICENSE_ADMIN_WEB_PORT`：前端开发服务端口
-- `LICENSE_ADMIN_LOG_LEVEL`：后端日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
-- `LICENSE_ADMIN_GORM_LOG_LEVEL`：数据库日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
 - `LICENSE_ADMIN_API_URL`：前端请求 API 的地址，不填时按后端监听地址推导
+- `LICENSE_ADMIN_LOG_LEVEL`：后端应用日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
+- `LICENSE_ADMIN_GORM_LOG_LEVEL`：数据库日志级别，支持 `debug` / `info` / `warn` / `error` / `silent`
 
-授权后台可生成 License Key、管理签名密钥、搜索授权记录和查看授权数据分析
+授权后台能力：
+
+- 创建和管理签名密钥
+- 签发绑定机器码的 License Key
+- 快捷选择 1 年授权期限，也可手动选择年月日时分秒
+- 分页搜索授权记录
+- 查看授权概览、趋势、结构、密钥状态和到期风险
+
+授权后台数据默认保存在项目根目录 `.license/`，包括 SQLite 数据库和密钥文件。该目录包含敏感数据，不应提交到仓库
+
+## 落地页
+
+落地页位于 `apps/landing`，用于产品介绍、下载入口和授权支持入口
+
+```bash
+pnpm landing:dev
+pnpm landing:build
+```
+
+默认会从 `https://kegel-reminder-downloads.wu-clan.cc/latest.json` 读取下载清单。需要覆盖时可在构建环境配置：
+
+```bash
+LANDING_RELEASE_MANIFEST_URL=https://example.com/latest.json
+```
 
 ## 版本与发布
 
-项目版本号统一由脚本同步到 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`
+项目版本号由脚本同步到：
+
+- `package.json`
+- `src-tauri/tauri.conf.json`
+- `src-tauri/Cargo.toml`
 
 ```bash
 pnpm version:set 0.2.0
@@ -81,7 +143,7 @@ pnpm version:check
 pnpm release:check
 ```
 
-发布 tag 必须与项目版本一致，例如项目版本为 `0.2.0` 时只能发布 `v0.2.0`
+发布 tag 必须与项目版本一致，例如项目版本为 `0.2.0` 时发布 `v0.2.0`
 
 发布前需要在 GitHub Actions Secrets 中配置 Cloudflare R2：
 
@@ -98,28 +160,39 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-推送 `v*` tag 后会自动执行完整发布链路：
+推送 `v*` tag 后会自动执行：
 
-- `Build Release`：构建 Linux / Windows / macOS 安装包，并上传为临时 Artifacts
-- `Release`：构建成功后自动上传安装包到 Cloudflare R2，并创建 GitHub Release 记录
+1. `Build Release` 构建 Linux / Windows / macOS 安装包，并上传为 1 天有效的临时 Artifacts
+2. `Release` 在构建成功后下载临时 Artifacts，上传安装包和清单到 Cloudflare R2，并创建 GitHub Release 记录
 
 如果 R2 上传或 GitHub Release 创建失败，只需要手动重跑 `Release`，填写 `Build Release run id` 和 tag，不需要重新构建安装包
-安装包文件名统一为 `kegel-reminder-版本-平台-架构.后缀`
 
-macOS 安装包暂未签名，首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：
+安装包文件名统一为：
+
+```text
+kegel-reminder-版本-平台-架构.后缀
+```
+
+## macOS 未签名说明
+
+当前 macOS 安装包未做开发者签名和公证。首次打开如果提示应用已损坏，可先把应用移动到“应用程序”，再执行：
 
 ```bash
 xattr -cr "/Applications/Kegel Reminder.app"
 ```
 
-当前版本未集成自动更新，新版本需要重新下载安装包覆盖安装
+## 本地配置文件
 
-## 配置文件
+桌面应用配置和授权信息保存在系统应用数据目录：
 
-- macOS：`~/Library/Application Support/com.wu-clan.kegel-reminder/config.json`
-- Linux：`~/.config/com.wu-clan.kegel-reminder/config.json`
-- Windows：`%APPDATA%\com.wu-clan.kegel-reminder\config.json`
-- 授权信息同目录保存为 `license.json`
+- macOS：`~/Library/Application Support/com.wu-clan.kegel-reminder/`
+- Linux：`~/.config/com.wu-clan.kegel-reminder/`
+- Windows：`%APPDATA%\com.wu-clan.kegel-reminder\`
+
+主要文件：
+
+- `config.json`：应用设置
+- `license.json`：本地授权记录
 
 ## 已知限制
 
@@ -128,6 +201,7 @@ xattr -cr "/Applications/Kegel Reminder.app"
 - 系统级强制退出、任务管理器结束进程等不在拦截范围内
 - macOS 安装包暂未签名，首次打开需要按上方命令移除隔离属性
 - License Key 支持离线使用，但不包含在线吊销和自动更新授权状态
+- 当前版本未集成自动更新，新版本需要重新下载安装包覆盖安装
 
 ## 许可
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Check, Download, Github, Mail, Moon, Sun } from "lucide-react";
+import { Check, Download, Github, MessageCircle, Moon, Sun } from "lucide-react";
 import "./styles.css";
 
 declare const landingReleaseManifestUrl: string;
@@ -25,6 +25,7 @@ type ReleaseManifest = {
 
 const fallbackDownloadBaseUrl = "https://kegel-reminder-downloads.wu-clan.cc";
 const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev";
+const supportUrl = "https://discord.gg/pwarjsVDGK";
 
 const fallbackManifest: ReleaseManifest = {
   version: "0.0.1",
@@ -143,19 +144,19 @@ const pricingPlans = [
     "7 天试用",
     "先完整体验所有功能，不需要注册账号",
     "¥0",
-    ["7 天内完整体验", "提醒内容和工作时段都可配置", "试用期内不限制功能"],
+    ["7 天完整试用", "无需账号即可体验", "到期后激活继续使用"],
   ],
   [
     "个人年度授权",
     "适合一台常用电脑使用，激活后即可持续使用",
     "¥9.9 / 年",
-    ["单设备使用 1 年", "离线可用，无需持续联网", "授权信息可在应用内查看"],
+    ["单设备授权 1 年", "激活后完全离线可用", "授权期内持续使用"],
   ],
   [
     "长期授权",
-    "适合多台个人电脑长期使用，一次购买长期有效",
-    "¥29.9",
-    ["最多支持 3 台个人设备", "适合台式机和笔记本同时使用", "包含后续所有版本更新"],
+    "适合同一台常用电脑长期使用，一次购买长期有效",
+    "¥19.9",
+    ["单设备长期授权", "激活后完全离线可用", "一次购买长期有效"],
   ],
 ];
 
@@ -178,11 +179,11 @@ const faqs = [
   ],
   [
     "更换电脑后怎么办",
-    "授权会与当前设备关联。重新安装同一台电脑通常不影响使用；如果更换设备，可以联系支持处理迁移",
+    "授权会与当前设备关联。重新安装同一台电脑通常不影响使用；更换电脑需要为新设备购买或获取新的授权",
   ],
   [
     "日常使用需要联网吗",
-    "不需要。激活完成后，日常提醒可以离线运行。联网主要用于下载新版本和获取支持",
+    "不需要。激活完成后，授权校验和日常提醒都在本机完成。联网主要用于下载新版本和获取支持",
   ],
 ];
 
@@ -510,10 +511,7 @@ function ReadyCta() {
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a
-          className="secondary-link"
-          href="mailto:jianhengwu0407@gmail.com?subject=提肛了吗授权咨询"
-        >
+        <a className="secondary-link" href={supportUrl} target="_blank" rel="noreferrer">
           了解授权
         </a>
       </div>
@@ -572,10 +570,7 @@ function IntegrationsCta() {
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a
-          className="secondary-link"
-          href="mailto:jianhengwu0407@gmail.com?subject=提肛了吗使用咨询"
-        >
+        <a className="secondary-link" href={supportUrl} target="_blank" rel="noreferrer">
           联系支持
         </a>
       </div>
@@ -601,17 +596,26 @@ function Pricing({
       />
       <div className="pricing-grid">
         {pricingPlans.map(([name, label, price, features], index) => (
-          <article className={index === 1 ? "popular" : ""} key={name as string}>
+          <article
+            className={index === 1 ? "popular" : index === 2 ? "discounted" : ""}
+            key={name as string}
+          >
             {index === 1 ? <em>推荐</em> : null}
+            {index === 2 ? <em>早期优惠</em> : null}
             <h3>{name}</h3>
-            <strong>{price}</strong>
+            {index === 2 ? (
+              <div className="discount-price">
+                <strong>{price}</strong>
+                <span>原价 ¥29.9</span>
+              </div>
+            ) : (
+              <strong>{price}</strong>
+            )}
             <p>{label}</p>
             <a
-              href={
-                index === 0
-                  ? "#download"
-                  : "mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权"
-              }
+              href={index === 0 ? "#download" : supportUrl}
+              rel={index === 0 ? undefined : "noreferrer"}
+              target={index === 0 ? undefined : "_blank"}
             >
               {index === 0 ? "下载试用" : "购买授权"}
             </a>
@@ -697,11 +701,11 @@ function SupportCta() {
   return (
     <section className="support-section">
       <span>授权支持</span>
-      <h2>授权购买与设备迁移支持</h2>
-      <p>试用满意后可购买正式授权继续使用；如果更换电脑或需要协助激活，也可以获得持续支持</p>
+      <h2>授权购买与激活支持</h2>
+      <p>试用满意后可购买正式授权继续使用；如果需要协助激活，也可以获得持续支持</p>
       <div>
-        <a className="primary-link" href="mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权">
-          <Mail size={16} /> 购买授权
+        <a className="primary-link" href={supportUrl} target="_blank" rel="noreferrer">
+          <MessageCircle size={16} /> 购买授权
         </a>
         <a className="secondary-link" href="#faq">
           查看常见问题
@@ -725,7 +729,7 @@ function Footer() {
       "支持",
       [
         ["常见问题", "#faq"],
-        ["购买授权", "mailto:jianhengwu0407@gmail.com?subject=购买提肛了吗授权"],
+        ["购买授权", supportUrl],
       ],
     ],
   ];
@@ -740,8 +744,8 @@ function Footer() {
           </div>
           <p>面向 PC 电脑工作者的凯格尔提醒应用</p>
           <div className="social-row">
-            <a href="mailto:jianhengwu0407@gmail.com" aria-label="Email">
-              <Mail size={14} />
+            <a href={supportUrl} target="_blank" rel="noreferrer" aria-label="Discord">
+              <MessageCircle size={14} />
             </a>
             <a href="https://github.com/wu-clan" aria-label="GitHub">
               <Github size={14} />
@@ -751,11 +755,19 @@ function Footer() {
         {columns.map(([title, links]) => (
           <nav aria-label={title as string} key={title as string}>
             <strong>{title}</strong>
-            {(links as string[][]).map(([label, href]) => (
-              <a href={href} key={label}>
-                {label}
-              </a>
-            ))}
+            {(links as string[][]).map(([label, href]) => {
+              const external = href.startsWith("https://");
+              return (
+                <a
+                  href={href}
+                  key={label}
+                  rel={external ? "noreferrer" : undefined}
+                  target={external ? "_blank" : undefined}
+                >
+                  {label}
+                </a>
+              );
+            })}
           </nav>
         ))}
       </div>

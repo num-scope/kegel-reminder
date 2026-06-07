@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { CalendarIcon } from "lucide-react";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
+import { Calendar } from "../components/ui/calendar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -14,6 +17,76 @@ import {
 import { Textarea } from "../components/ui/textarea";
 import { api } from "../lib/api";
 import type { GenerateResult, IssueForm, KeyFile } from "../lib/types";
+
+function padDatePart(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function toDateTimeLocalValue(date: Date) {
+  const day = `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+  const time = `${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}:${padDatePart(date.getSeconds())}`;
+  return `${day}T${time}`;
+}
+
+function parseDateTimeLocalValue(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!match) return undefined;
+  const [, year, month, day, hour, minute, second = "0"] = match;
+  const date = new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second),
+  );
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function formatExpiresAt(value: string) {
+  const date = parseDateTimeLocalValue(value);
+  if (!date) return "选择到期时间";
+  return date.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+function updateDatePart(value: string, day: Date) {
+  const current = parseDateTimeLocalValue(value) || new Date();
+  const next = new Date(day);
+  next.setHours(current.getHours(), current.getMinutes(), current.getSeconds(), 0);
+  return toDateTimeLocalValue(next);
+}
+
+function updateTimePart(value: string, part: "hour" | "minute" | "second", raw: string) {
+  const current = parseDateTimeLocalValue(value) || new Date();
+  const max = part === "hour" ? 23 : 59;
+  const nextValue = Math.min(Math.max(Number(raw || 0), 0), max);
+  if (part === "hour") current.setHours(nextValue);
+  if (part === "minute") current.setMinutes(nextValue);
+  if (part === "second") current.setSeconds(nextValue);
+  return toDateTimeLocalValue(current);
+}
+
+function getTimePart(value: string, part: "hour" | "minute" | "second") {
+  const date = parseDateTimeLocalValue(value);
+  if (!date) return "";
+  if (part === "hour") return padDatePart(date.getHours());
+  if (part === "minute") return padDatePart(date.getMinutes());
+  return padDatePart(date.getSeconds());
+}
+
+function oneYearFromNow() {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() + 1);
+  return toDateTimeLocalValue(date);
+}
 
 /** 签发授权页面，收集客户信息并生成可发放的 License Key */
 export function IssueLicense(props: {
@@ -32,10 +105,16 @@ export function IssueLicense(props: {
   const [licenseKey, setLicenseKey] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [durationShortcut, setDurationShortcut] = useState<string | undefined>();
 
   /** 更新单个表单字段，保持字段类型和 IssueForm 一致 */
   const update = <K extends keyof IssueForm>(key: K, value: IssueForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const applyDurationShortcut = (value: string) => {
+    setDurationShortcut(value);
+    if (value === "1y") update("expiresAt", oneYearFromNow());
   };
 
   useEffect(() => setPreviewLicenseId(props.defaults.licenseId), [props.defaults.licenseId]);
@@ -105,13 +184,85 @@ export function IssueLicense(props: {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="license-expires">到期时间</Label>
-                <Input
-                  id="license-expires"
-                  type="datetime-local"
-                  step="1"
-                  value={form.expiresAt}
-                  onChange={(event) => update("expiresAt", event.target.value)}
-                />
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_118px]">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="license-expires"
+                        variant="outline"
+                        className="h-11 justify-start rounded-lg border-input bg-card px-3 text-left font-normal shadow-sm hover:bg-card"
+                        type="button"
+                      >
+                        <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                        <span className={form.expiresAt ? "" : "text-muted-foreground"}>
+                          {formatExpiresAt(form.expiresAt)}
+                        </span>
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[328px] p-0">
+                      <Calendar
+                        mode="single"
+                        selected={parseDateTimeLocalValue(form.expiresAt)}
+                        onSelect={(date) => {
+                          if (!date) return;
+                          setDurationShortcut(undefined);
+                          update("expiresAt", updateDatePart(form.expiresAt, date));
+                        }}
+                      />
+                      <div className="border-t bg-popover p-4">
+                        <div className="mb-3 flex items-center justify-between">
+                          <div className="text-xs font-bold text-foreground">到期时间</div>
+                          <Button
+                            className="h-7 px-2 text-xs"
+                            variant="ghost"
+                            type="button"
+                            onClick={() => {
+                              setDurationShortcut(undefined);
+                              update("expiresAt", "");
+                            }}
+                          >
+                            清空
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(["hour", "minute", "second"] as const).map((part) => (
+                            <label key={part} className="grid gap-1">
+                              <span className="text-center text-[11px] font-semibold text-muted-foreground">
+                                {part === "hour" ? "时" : part === "minute" ? "分" : "秒"}
+                              </span>
+                              <Input
+                                aria-label={
+                                  part === "hour" ? "小时" : part === "minute" ? "分钟" : "秒"
+                                }
+                                className="h-9 rounded-xl bg-card text-center shadow-none"
+                                max={part === "hour" ? 23 : 59}
+                                min={0}
+                                placeholder="00"
+                                type="number"
+                                value={getTimePart(form.expiresAt, part)}
+                                onChange={(event) => {
+                                  setDurationShortcut(undefined);
+                                  update(
+                                    "expiresAt",
+                                    updateTimePart(form.expiresAt, part, event.target.value),
+                                  );
+                                }}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                  <Select value={durationShortcut} onValueChange={applyDurationShortcut}>
+                    <SelectTrigger aria-label="快捷期限">
+                      <SelectValue placeholder="快捷期限" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1y">1 年</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 

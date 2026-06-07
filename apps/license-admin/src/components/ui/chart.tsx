@@ -40,7 +40,7 @@ export function ChartTooltipContent(props: {
   if (!props.active || !props.payload?.length) return null;
 
   return (
-    <div className="min-w-36 rounded-xl border bg-card/95 px-3 py-2 text-sm shadow-[0_18px_50px_rgba(61,45,25,0.14)] backdrop-blur">
+    <div className="min-w-36 rounded-xl border bg-card px-3 py-2 text-sm shadow-[0_18px_50px_rgba(61,45,25,0.14)] backdrop-blur">
       {props.label && (
         <div className="mb-2 text-xs font-semibold text-muted-foreground">{props.label}</div>
       )}
