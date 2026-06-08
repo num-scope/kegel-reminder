@@ -138,61 +138,95 @@ function svgBackground(svg: string): string {
 
 const SCREENSAVER_PRESETS = [
   {
-    id: "light",
-    textColor: "#3b2a12",
+    id: "windows-update",
+    textColor: "#ffffff",
     background: svgBackground(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-        <rect width="1600" height="900" fill="#f7ead6"/>
-        <rect x="0" y="0" width="1600" height="900" fill="#fff8ea" opacity=".42"/>
-        <circle cx="1330" cy="170" r="122" fill="#f2bd74" opacity=".72"/>
-        <circle cx="1362" cy="145" r="74" fill="#f7d39a" opacity=".82"/>
-        <path d="M0 704 C248 648 415 748 633 696 C855 642 998 712 1209 664 C1378 626 1483 646 1600 615 L1600 900 L0 900 Z" fill="#e8c9a3" opacity=".54"/>
-        <path d="M0 790 C210 733 422 813 644 756 C853 702 1030 775 1250 724 C1410 687 1512 701 1600 682 L1600 900 L0 900 Z" fill="#dcae7a" opacity=".52"/>
-        <rect x="105" y="612" width="398" height="24" rx="12" fill="#8d5d3d" opacity=".58"/>
-        <rect x="147" y="490" width="286" height="122" rx="18" fill="#fdf8ef" stroke="#8d5d3d" stroke-width="10"/>
-        <rect x="178" y="520" width="224" height="20" rx="10" fill="#dcae7a"/>
-        <rect x="178" y="558" width="154" height="16" rx="8" fill="#c98b56" opacity=".88"/>
-        <rect x="184" y="640" width="236" height="18" rx="9" fill="#6b4a32" opacity=".34"/>
-        <g opacity=".45" fill="none" stroke="#8d5d3d" stroke-width="3">
-          <path d="M1140 602 h310"/>
-          <path d="M1190 645 h210"/>
-          <path d="M1238 688 h134"/>
+        <defs>
+          <radialGradient id="winUpdateBg" cx="68%" cy="32%" r="78%">
+            <stop offset="0" stop-color="#2ba8ff"/>
+            <stop offset=".36" stop-color="#0877ef"/>
+            <stop offset=".72" stop-color="#054fc7"/>
+            <stop offset="1" stop-color="#052f98"/>
+          </radialGradient>
+          <filter id="winBlur"><feGaussianBlur stdDeviation="46"/></filter>
+        </defs>
+        <rect width="1600" height="900" fill="url(#winUpdateBg)"/>
+        <ellipse cx="1178" cy="296" rx="560" ry="312" fill="#83d8ff" opacity=".18" filter="url(#winBlur)"/>
+        <ellipse cx="476" cy="760" rx="450" ry="238" fill="#00146d" opacity=".22" filter="url(#winBlur)"/>
+        <g transform="translate(800 122)" fill="#fff" opacity=".96">
+          <rect x="-39" y="-39" width="34" height="34"/>
+          <rect x="5" y="-39" width="34" height="34"/>
+          <rect x="-39" y="5" width="34" height="34"/>
+          <rect x="5" y="5" width="34" height="34"/>
         </g>
-        <g opacity=".22" fill="#8d5d3d">
-          <circle cx="96" cy="112" r="5"/><circle cx="142" cy="112" r="5"/><circle cx="188" cy="112" r="5"/>
-          <circle cx="1410" cy="508" r="5"/><circle cx="1456" cy="508" r="5"/><circle cx="1502" cy="508" r="5"/>
-        </g>
+        <text x="800" y="214" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="34" font-weight="650" fill="#fff">Windows 正在更新</text>
+        <text x="800" y="262" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="23" fill="#fff" opacity=".86">请保持电脑开启</text>
+        <text x="800" y="816" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="24" fill="#fff" opacity=".72">你的电脑将重启几次</text>
       </svg>
     `),
   },
   {
-    id: "dark",
-    textColor: "#f6f1e8",
+    id: "macos-update",
+    textColor: "#f7f7f2",
     background: svgBackground(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-        <rect width="1600" height="900" fill="#151515"/>
-        <rect width="1600" height="900" fill="#0d2d46" opacity=".54"/>
-        <path d="M0 0 H1600 V900 H0 Z" fill="none" stroke="#2d5f7e" stroke-width="2" opacity=".18"/>
-        <g opacity=".24" stroke="#77a9c8" stroke-width="2">
-          <path d="M0 160 H1600"/><path d="M0 320 H1600"/><path d="M0 480 H1600"/><path d="M0 640 H1600"/><path d="M0 800 H1600"/>
-          <path d="M160 0 V900"/><path d="M320 0 V900"/><path d="M480 0 V900"/><path d="M640 0 V900"/><path d="M960 0 V900"/><path d="M1120 0 V900"/><path d="M1280 0 V900"/><path d="M1440 0 V900"/>
+        <defs>
+          <radialGradient id="macUpdateBg" cx="50%" cy="22%" r="72%">
+            <stop offset="0" stop-color="#383a40"/>
+            <stop offset=".55" stop-color="#111216"/>
+            <stop offset="1" stop-color="#050506"/>
+          </radialGradient>
+          <filter id="macGlow"><feGaussianBlur stdDeviation="34"/></filter>
+        </defs>
+        <rect width="1600" height="900" fill="url(#macUpdateBg)"/>
+        <g transform="translate(754 62) scale(4.1)" fill="#f4f4ef" opacity=".94">
+          <path d="M12.152 6.896 C11.204 6.896 9.737 5.818 8.192 5.858 C6.152 5.885 4.282 7.041 3.231 8.872 C1.114 12.547 2.685 17.975 4.75 20.962 C5.763 22.416 6.958 24.052 8.542 24.001 C10.062 23.936 10.632 22.949 12.477 22.949 C14.308 22.949 14.827 23.936 16.437 23.897 C18.074 23.871 19.113 22.417 20.113 20.949 C21.269 19.261 21.749 17.624 21.775 17.534 C21.736 17.521 18.593 16.313 18.555 12.677 C18.529 9.637 21.035 8.183 21.152 8.118 C19.723 6.028 17.529 5.794 16.762 5.742 C14.762 5.586 13.087 6.896 12.152 6.896 Z"/>
+          <path d="M15.53 3.83 C16.373 2.818 16.93 1.403 16.775 0 C15.568 0.052 14.113 0.805 13.334 1.818 C12.554 2.714 11.88 4.156 12.061 5.532 C13.399 5.636 14.686 4.842 15.53 3.83 Z"/>
         </g>
-        <circle cx="1355" cy="175" r="72" fill="#101820" stroke="#e6d4b0" stroke-width="10"/>
-        <path d="M1355 132 V176 L1393 198" stroke="#e6d4b0" stroke-width="9" stroke-linecap="round" fill="none"/>
-        <rect x="1140" y="576" width="330" height="38" rx="19" fill="#06121d" opacity=".86"/>
-        <rect x="1068" y="390" width="278" height="176" rx="20" fill="#f1c85f" opacity=".92"/>
-        <path d="M1068 390 L1208 304 L1346 390 Z" fill="#f6dc8d"/>
-        <rect x="1170" y="456" width="142" height="88" rx="10" fill="#102d47" stroke="#e6d4b0" stroke-width="8"/>
-        <rect x="100" y="618" width="500" height="34" rx="17" fill="#06121d" opacity=".82"/>
-        <g fill="#f6f1e8" opacity=".86">
-          <rect x="180" y="512" width="230" height="24" rx="12"/>
-          <rect x="156" y="548" width="310" height="24" rx="12"/>
-          <rect x="136" y="584" width="364" height="24" rx="12"/>
+        <text x="800" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="600" fill="#f7f7f2">macOS 正在更新</text>
+        <text x="800" y="263" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#f7f7f2" opacity=".7">请保持电脑开启</text>
+        <text x="800" y="816" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#f7f7f2" opacity=".56">你的电脑将重启几次</text>
+      </svg>
+    `),
+  },
+  {
+    id: "linux-update",
+    textColor: "#f1f7e8",
+    background: svgBackground(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+        <defs>
+          <linearGradient id="linuxBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#241032"/>
+            <stop offset=".48" stop-color="#4b1f48"/>
+            <stop offset="1" stop-color="#c95f20"/>
+          </linearGradient>
+          <filter id="linuxBlur"><feGaussianBlur stdDeviation="56"/></filter>
+        </defs>
+        <rect width="1600" height="900" fill="url(#linuxBg)"/>
+        <circle cx="1190" cy="240" r="290" fill="#ffb45f" opacity=".17" filter="url(#linuxBlur)"/>
+        <circle cx="358" cy="720" r="320" fill="#14091e" opacity=".32" filter="url(#linuxBlur)"/>
+        <rect x="0" y="0" width="1600" height="42" fill="#1d1424" opacity=".58"/>
+        <g font-family="Ubuntu, Cantarell, Arial, sans-serif" fill="#fff7ef" opacity=".72">
+          <text x="28" y="27" font-size="14">Activities</text>
+          <text x="746" y="27" font-size="14">System Update</text>
+          <text x="1408" y="27" font-size="14">network  audio  power</text>
         </g>
-        <g opacity=".28" fill="#e6d4b0">
-          <circle cx="222" cy="170" r="4"/><circle cx="270" cy="170" r="4"/><circle cx="318" cy="170" r="4"/>
-          <circle cx="214" cy="220" r="4"/><circle cx="262" cy="220" r="4"/><circle cx="310" cy="220" r="4"/>
+        <g transform="translate(800 120) scale(.62)">
+          <ellipse cx="0" cy="18" rx="42" ry="55" fill="#17151b" opacity=".96"/>
+          <circle cx="0" cy="-36" r="34" fill="#17151b" opacity=".98"/>
+          <ellipse cx="-13" cy="-42" rx="7" ry="9" fill="#fff7ef"/>
+          <ellipse cx="13" cy="-42" rx="7" ry="9" fill="#fff7ef"/>
+          <circle cx="-13" cy="-42" r="3" fill="#17151b"/>
+          <circle cx="13" cy="-42" r="3" fill="#17151b"/>
+          <path d="M-12 -28 L0 -18 L12 -28 Z" fill="#f6b24a"/>
+          <ellipse cx="0" cy="28" rx="25" ry="38" fill="#fff7ef" opacity=".92"/>
+          <ellipse cx="-26" cy="72" rx="22" ry="10" fill="#f6b24a" transform="rotate(-9 -26 72)"/>
+          <ellipse cx="26" cy="72" rx="22" ry="10" fill="#f6b24a" transform="rotate(9 26 72)"/>
         </g>
+        <text x="800" y="216" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="34" font-weight="650" fill="#fff7ef">Linux 正在更新</text>
+        <text x="800" y="263" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="22" fill="#fff7ef" opacity=".78">请保持电脑开启</text>
+        <text x="800" y="816" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="22" fill="#fff7ef" opacity=".62">你的电脑将重启几次</text>
       </svg>
     `),
   },

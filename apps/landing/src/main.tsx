@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Check, Download, Github, MessageCircle, Moon, Sun } from "lucide-react";
+import { Check, CircleHelp, Download, Github, MessageCircle, Moon, Sun } from "lucide-react";
 import "./styles.css";
 
 declare const landingReleaseManifestUrl: string;
@@ -25,7 +25,8 @@ type ReleaseManifest = {
 
 const fallbackDownloadBaseUrl = "https://kegel-reminder-downloads.wu-clan.cc";
 const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev";
-const supportUrl = "https://discord.gg/pwarjsVDGK";
+const qqUrl = "https://pd.qq.com/s/ckdyhy4vy?b=5";
+const contactUrl = qqUrl;
 
 type ReleaseManifestState = {
   manifest: ReleaseManifest | null;
@@ -334,6 +335,23 @@ function useLandingTheme() {
   return { mode, effectiveTheme, setMode };
 }
 
+function externalLinkAttrs(url: string) {
+  const external = url.startsWith("http");
+  return {
+    href: url,
+    rel: external ? "noreferrer" : undefined,
+    target: external ? "_blank" : undefined,
+  };
+}
+
+function QqLink({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <a className={className} {...externalLinkAttrs(qqUrl)}>
+      {children}
+    </a>
+  );
+}
+
 function Header({
   mode,
   effectiveTheme,
@@ -369,8 +387,8 @@ function Header({
               {mode === "system" ? "跟随系统" : effectiveTheme === "dark" ? "亮色" : "暗色"}
             </span>
           </button>
-          <a className="signup" href="#download">
-            下载应用
+          <a className="signup" {...externalLinkAttrs(qqUrl)}>
+            联系购买
           </a>
         </div>
       </nav>
@@ -398,7 +416,7 @@ function Hero({
             <Download size={16} /> 下载 {assetLabel(primaryAsset)}
           </a>
         ) : (
-          <a className="primary-link disabled" href={supportUrl} target="_blank" rel="noreferrer">
+          <a className="primary-link disabled" {...externalLinkAttrs(contactUrl)}>
             <Download size={16} /> 获取下载支持
           </a>
         )}
@@ -516,9 +534,7 @@ function ReadyCta() {
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a className="secondary-link" href={supportUrl} target="_blank" rel="noreferrer">
-          了解授权
-        </a>
+        <QqLink className="secondary-link">联系购买</QqLink>
       </div>
     </section>
   );
@@ -575,8 +591,8 @@ function IntegrationsCta() {
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <a className="secondary-link" href={supportUrl} target="_blank" rel="noreferrer">
-          联系支持
+        <a className="secondary-link" {...externalLinkAttrs(contactUrl)}>
+          QQ 支持
         </a>
       </div>
     </section>
@@ -617,13 +633,7 @@ function Pricing({
               <strong>{price}</strong>
             )}
             <p>{label}</p>
-            <a
-              href={index === 0 ? "#download" : supportUrl}
-              rel={index === 0 ? undefined : "noreferrer"}
-              target={index === 0 ? undefined : "_blank"}
-            >
-              {index === 0 ? "下载试用" : "购买授权"}
-            </a>
+            {index === 0 ? <a href="#download">下载试用</a> : <QqLink>联系购买</QqLink>}
             <ul>
               {(features as string[]).map((feature) => (
                 <li key={feature}>
@@ -663,12 +673,17 @@ function Pricing({
         ) : (
           <div className="download-empty">
             <strong>{release.loading ? "正在读取下载清单" : "下载清单暂时无法读取"}</strong>
-            <p>请稍后刷新页面，或通过 Discord 获取最新安装包</p>
-            <a href={supportUrl} target="_blank" rel="noreferrer">
-              联系支持
-            </a>
+            <p>请稍后刷新页面，或通过 QQ 联系支持</p>
+            <a {...externalLinkAttrs(contactUrl)}>QQ 支持</a>
           </div>
         )}
+        <details className="macos-install-help">
+          <summary>
+            <CircleHelp size={16} /> macOS 提示“已损坏，无法打开”？
+          </summary>
+          <p>这是未签名应用常见提示。将应用拖入「应用程序」后，打开终端执行：</p>
+          <code>xattr -cr &quot;/Applications/Kegel Reminder.app&quot;</code>
+        </details>
       </div>
     </section>
   );
@@ -716,11 +731,14 @@ function SupportCta() {
   return (
     <section className="support-section">
       <span>授权支持</span>
-      <h2>授权购买与激活支持</h2>
-      <p>试用满意后可购买正式授权继续使用；如果需要协助激活，也可以获得持续支持</p>
+      <h2>授权与激活支持</h2>
+      <p>
+        试用满意后可购买正式授权继续使用；如需激活协助、设备信息核对或售后支持，可以通过 QQ
+        联系授权支持
+      </p>
       <div>
-        <a className="primary-link" href={supportUrl} target="_blank" rel="noreferrer">
-          <MessageCircle size={16} /> 购买授权
+        <a className="primary-link" {...externalLinkAttrs(contactUrl)}>
+          <MessageCircle size={16} /> QQ 授权支持
         </a>
         <a className="secondary-link" href="#faq">
           查看常见问题
@@ -744,7 +762,7 @@ function Footer() {
       "支持",
       [
         ["常见问题", "#faq"],
-        ["购买授权", supportUrl],
+        ["联系购买", qqUrl],
       ],
     ],
   ];
@@ -759,7 +777,7 @@ function Footer() {
           </div>
           <p>面向 PC 电脑工作者的凯格尔提醒应用</p>
           <div className="social-row">
-            <a href={supportUrl} target="_blank" rel="noreferrer" aria-label="Discord">
+            <a {...externalLinkAttrs(contactUrl)} aria-label="QQ 支持">
               <MessageCircle size={14} />
             </a>
             <a href="https://github.com/wu-clan" aria-label="GitHub">
@@ -785,6 +803,10 @@ function Footer() {
             })}
           </nav>
         ))}
+        <a className="footer-qr" {...externalLinkAttrs(contactUrl)} aria-label="加入 QQ 频道">
+          <img src="/qq_channel.jpg" alt="提肛了吗 QQ 频道二维码" />
+          <span>扫码加入 QQ 频道</span>
+        </a>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} Kegel Reminder. 保留所有权利</span>

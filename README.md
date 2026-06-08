@@ -131,6 +131,8 @@ pnpm landing:build
 LANDING_RELEASE_MANIFEST_URL=https://example.com/latest.json
 ```
 
+落地页购买和支持入口使用代码中的 QQ 频道链接；如需更换，修改 `apps/landing/src/main.tsx` 中的 `qqUrl` 常量
+
 如果部署到 Cloudflare Pages，确保仓库根目录的 `functions/api/latest.js` 一起部署。可选配置 `RELEASE_MANIFEST_URL` 覆盖服务端实际读取的 R2 清单地址
 
 ## 版本与发布

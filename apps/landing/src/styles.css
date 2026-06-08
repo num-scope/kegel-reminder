@@ -895,6 +895,49 @@ main {
   font-weight: 760;
 }
 
+.macos-install-help {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--soft-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.macos-install-help summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 880;
+  cursor: pointer;
+  list-style: none;
+}
+
+.macos-install-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.macos-install-help p {
+  margin: 12px 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.macos-install-help code {
+  display: block;
+  padding: 12px 13px;
+  overflow-x: auto;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 760;
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
 .faq-section {
   padding-top: 130px;
 }
@@ -1024,7 +1067,7 @@ main {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(240px, 1.4fr) repeat(2, minmax(140px, 1fr));
+  grid-template-columns: minmax(240px, 1.3fr) repeat(2, minmax(140px, 1fr)) minmax(150px, 0.8fr);
   gap: 34px;
 }
 
@@ -1050,6 +1093,33 @@ main {
   background: var(--soft-bg);
   border: 1px solid var(--line);
   border-radius: 999px;
+}
+
+.footer-qr {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  justify-items: center;
+  justify-self: end;
+  width: fit-content;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+  line-height: 1.45;
+}
+
+.footer-qr img {
+  width: 118px;
+  height: 118px;
+  object-fit: contain;
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.footer-qr span {
+  max-width: 128px;
+  text-align: center;
 }
 
 .site-footer nav {
