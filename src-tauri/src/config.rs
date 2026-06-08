@@ -97,6 +97,16 @@ impl AppConfig {
         self
     }
 
+    /// 判断保存配置后是否需要重新计算下一次提醒时间
+    pub fn requires_scheduler_reload(&self, next: &Self) -> bool {
+        self.interval_secs != next.interval_secs
+            || self.working_hours_enabled != next.working_hours_enabled
+            || self.work_start_minute != next.work_start_minute
+            || self.work_end_minute != next.work_end_minute
+            || self.work_days != next.work_days
+            || self.paused != next.paused
+    }
+
     /// 返回距离下一个工作时段开始的秒数，当前可提醒时返回 None
     pub fn seconds_until_working_window(&self) -> Option<u64> {
         if !self.working_hours_enabled {

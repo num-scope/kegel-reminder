@@ -31,17 +31,20 @@ fn get_config(state: State<'_, AppState>) -> AppConfig {
 }
 
 #[tauri::command]
-/// 保存配置，刷新调度器，并广播给前端
+/// 保存配置，必要时刷新调度器，并广播给前端
 fn set_config(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     config: AppConfig,
 ) -> Result<AppConfig, String> {
+    let current = state.cfg.get();
     let next = state.cfg.replace(config).map_err(|e| e.to_string())?;
     if !next.hide_dock_icon_on_close {
         platform::set_dock_icon_visible(&app, true);
     }
-    state.scheduler.reload();
+    if current.requires_scheduler_reload(&next) {
+        state.scheduler.reload();
+    }
     let _ = app.emit("config:changed", next.clone());
     Ok(next)
 }
