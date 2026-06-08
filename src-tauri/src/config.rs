@@ -104,7 +104,6 @@ impl AppConfig {
             || self.work_start_minute != next.work_start_minute
             || self.work_end_minute != next.work_end_minute
             || self.work_days != next.work_days
-            || self.paused != next.paused
     }
 
     /// 返回距离下一个工作时段开始的秒数，当前可提醒时返回 None

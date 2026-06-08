@@ -11,8 +11,12 @@ use tokio::sync::mpsc;
 pub enum Cmd {
     /// 立即触发一次
     TriggerNow,
-    /// 配置（间隔/暂停）变化，重新计算
+    /// 配置变化，重新计算
     Reload,
+    /// 暂停倒计时，保留当前剩余时间
+    Pause,
+    /// 恢复倒计时，继续使用暂停时的剩余时间
+    Resume,
     /// 停止 scheduler（退出时）
     Shutdown,
 }
@@ -25,6 +29,7 @@ pub struct SchedulerHandle {
 
 struct State {
     next_fire_at: Instant,
+    paused_remaining: Option<Duration>,
 }
 
 impl SchedulerHandle {
@@ -35,6 +40,14 @@ impl SchedulerHandle {
     /// 配置或授权状态变化后重新计算下一次提醒时间
     pub fn reload(&self) {
         let _ = self.tx.send(Cmd::Reload);
+    }
+    /// 进入暂停时保存当前倒计时剩余时间
+    pub fn pause(&self) {
+        let _ = self.tx.send(Cmd::Pause);
+    }
+    /// 恢复暂停时继续之前保存的倒计时
+    pub fn resume(&self) {
+        let _ = self.tx.send(Cmd::Resume);
     }
     /// 应用退出时停止调度循环
     pub fn shutdown(&self) {
@@ -70,6 +83,7 @@ pub fn spawn(
                 &initial_cfg,
                 initial_cfg.interval_secs,
             )),
+        paused_remaining: None,
     }));
 
     let handle = SchedulerHandle {
@@ -104,8 +118,32 @@ pub fn spawn(
                 Some(Cmd::Shutdown) => break,
                 Some(Cmd::Reload) => {
                     let cfg = cfg_store.get();
-                    state.lock().next_fire_at = Instant::now()
+                    let mut g = state.lock();
+                    g.next_fire_at = Instant::now()
                         + Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs));
+                    g.paused_remaining = None;
+                    continue;
+                }
+                Some(Cmd::Pause) => {
+                    let now = Instant::now();
+                    let mut g = state.lock();
+                    g.paused_remaining = Some(if g.next_fire_at <= now {
+                        Duration::ZERO
+                    } else {
+                        g.next_fire_at - now
+                    });
+                    continue;
+                }
+                Some(Cmd::Resume) => {
+                    let cfg = cfg_store.get();
+                    let remaining = {
+                        let mut g = state.lock();
+                        g.paused_remaining.take()
+                    };
+                    let delay = remaining.unwrap_or_else(|| {
+                        Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs))
+                    });
+                    state.lock().next_fire_at = Instant::now() + delay;
                     continue;
                 }
                 Some(Cmd::TriggerNow) => {

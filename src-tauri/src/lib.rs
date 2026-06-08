@@ -74,7 +74,7 @@ async fn preview_overlay(
 }
 
 #[tauri::command]
-/// 切换暂停状态并让调度器重新计算下一次提醒
+/// 切换暂停状态，暂停时保留剩余时间，恢复时继续倒计时
 fn set_paused(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
@@ -84,7 +84,11 @@ fn set_paused(
         .cfg
         .mutate(|c| c.paused = paused)
         .map_err(|e| e.to_string())?;
-    state.scheduler.reload();
+    if paused {
+        state.scheduler.pause();
+    } else {
+        state.scheduler.resume();
+    }
     let _ = app.emit("config:changed", next);
     Ok(())
 }
