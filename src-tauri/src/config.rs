@@ -74,7 +74,7 @@ impl Default for AppConfig {
 impl AppConfig {
     pub const INTERVAL_MIN_SECS: u64 = 30 * 60;
     pub const INTERVAL_MAX_SECS: u64 = 2 * 60 * 60;
-    pub const HOLD_MIN_SECS: u32 = 1;
+    pub const HOLD_MIN_SECS: u32 = 30;
     pub const HOLD_MAX_SECS: u32 = 300;
 
     /// 清洗用户配置，确保写入磁盘前始终落在业务允许范围内

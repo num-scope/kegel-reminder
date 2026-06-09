@@ -87,7 +87,7 @@ export interface ReminderStats {
 export const INTERVAL_MIN_MIN = 30;
 export const INTERVAL_MAX_MIN = 120;
 /** 倒计时范围（秒） */
-export const HOLD_MIN_SECS = 1;
+export const HOLD_MIN_SECS = 30;
 export const HOLD_MAX_SECS = 300;
 /** 超过此秒数提示「时间偏长」 */
 export const HOLD_WARN_SECS = 120;
