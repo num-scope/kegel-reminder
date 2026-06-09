@@ -31,6 +31,20 @@ fn get_config(state: State<'_, AppState>) -> AppConfig {
 }
 
 #[tauri::command]
+/// 返回当前运行平台，供前端隐藏平台专属配置项
+fn get_platform() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "macos"
+    } else if cfg!(target_os = "windows") {
+        "windows"
+    } else if cfg!(target_os = "linux") {
+        "linux"
+    } else {
+        "unknown"
+    }
+}
+
+#[tauri::command]
 /// 保存配置，必要时刷新调度器，并广播给前端
 fn set_config(
     app: tauri::AppHandle,
@@ -234,6 +248,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_config,
+            get_platform,
             set_config,
             trigger_now,
             preview_overlay,

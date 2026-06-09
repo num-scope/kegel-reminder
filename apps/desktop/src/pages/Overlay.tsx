@@ -8,8 +8,10 @@ import {
   loadImageDataUri,
   type OverlayPayload,
 } from "@/lib/api";
-import { formatDuration } from "@/lib/utils";
+import { cn, formatDuration } from "@/lib/utils";
 import { HOLD_WARN_SECS } from "@/lib/types";
+import { CountdownDisplay } from "@/components/countdown-display";
+import { getMessageSizeClass } from "@/lib/appearance";
 
 const SHORTCUT_BLOCK = new Set(["Escape", "F4", "F11", "Tab", "Meta", "OS", "ContextMenu"]);
 
@@ -176,23 +178,30 @@ export default function Overlay() {
   return (
     <div
       ref={previewRootRef}
-      className="grid h-full w-full grid-rows-[1fr_auto_1fr] px-12 py-12"
+      className="grid h-full w-full grid-rows-[1fr_auto_1fr] px-12 py-12 [container-type:inline-size]"
       style={bgStyle as CSSProperties}
       tabIndex={data.preview ? 0 : -1}
     >
       <div
-        className="row-start-2 mx-auto max-w-[90vw] text-center text-[clamp(6rem,12vw,12rem)] font-black leading-none tracking-wide drop-shadow-lg"
+        className={cn(
+          "row-start-2 mx-auto max-w-[90vw] text-center font-black leading-none tracking-wide drop-shadow-lg",
+          getMessageSizeClass(data.messageSize, "overlay"),
+        )}
         style={{ color: data.textColor }}
       >
         {completed ? "已完成一次提醒" : data.message}
       </div>
       <div className="row-start-3 flex flex-col items-center justify-center gap-4">
-        <div
-          className="text-[clamp(2.75rem,5vw,5rem)] font-mono font-black leading-none tabular-nums drop-shadow-lg"
-          style={{ color: warn ? "#ff6b6b" : data.textColor }}
-        >
-          {completed ? "继续保持" : formatDuration(remain)}
-        </div>
+        <CountdownDisplay
+          value={completed ? "继续保持" : formatDuration(remain)}
+          style={data.countdownStyle}
+          color={data.textColor}
+          warn={warn && !completed}
+          totalSecs={data.holdSecs}
+          remainSecs={remain}
+          progress={data.preview ? 0.42 : undefined}
+          visualSize={data.progressSize}
+        />
         {warn && !completed && (
           <div className="text-2xl text-red-300">⚠ 倒计时超过 {HOLD_WARN_SECS} 秒，请量力而行</div>
         )}

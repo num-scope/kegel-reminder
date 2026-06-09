@@ -7,6 +7,8 @@ export interface Background {
 }
 
 export type ThemeMode = "light" | "dark" | "system";
+export type CountdownStyle = "classic" | "flip" | "windows" | "macos" | "ring";
+export type AppearanceSize = "small" | "normal" | "large";
 
 export interface AppConfig {
   /** 两次提醒之间的间隔（秒） */
@@ -15,6 +17,12 @@ export interface AppConfig {
   holdSecs: number;
   /** 提示文字 */
   message: string;
+  /** 提示文字大小 */
+  messageSize: AppearanceSize;
+  /** 倒计时样式 */
+  countdownStyle: CountdownStyle;
+  /** 倒计时和进度大小 */
+  progressSize: AppearanceSize;
   /** 文字颜色 */
   textColor: string;
   /** 提示背景 */
@@ -79,7 +87,7 @@ export interface ReminderStats {
 export const INTERVAL_MIN_MIN = 30;
 export const INTERVAL_MAX_MIN = 120;
 /** 倒计时范围（秒） */
-export const HOLD_MIN_SECS = 30;
+export const HOLD_MIN_SECS = 1;
 export const HOLD_MAX_SECS = 300;
 /** 超过此秒数提示「时间偏长」 */
 export const HOLD_WARN_SECS = 120;
@@ -88,6 +96,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   intervalSecs: 30 * 60,
   holdSecs: 60,
   message: "提肛时间到",
+  messageSize: "normal",
+  countdownStyle: "classic",
+  progressSize: "normal",
   textColor: "#ffffff",
   background: { kind: "color", value: "rgba(0,0,0,0.85)" },
   customScreensaverImage: "",

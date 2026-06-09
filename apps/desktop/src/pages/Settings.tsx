@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } fr
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   getConfig,
+  getPlatform,
   setConfig as apiSetConfig,
   setAutostart,
   setPaused,
@@ -46,6 +47,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn, formatDuration } from "@/lib/utils";
+import { COUNTDOWN_STYLE_OPTIONS } from "@/components/countdown-display";
+import { ReminderStagePreview } from "@/components/reminder-stage-preview";
+import { APPEARANCE_SIZE_OPTIONS } from "@/lib/appearance";
 import {
   Bell,
   Palette,
@@ -75,6 +79,8 @@ const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
 const WORK_DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const TIME_HOURS = Array.from({ length: 24 }, (_, i) => i);
 const TIME_MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const PANEL_CLASS = "rounded-xl border bg-card/80 p-5";
+const SUB_PANEL_CLASS = "rounded-lg border bg-muted/20 p-3";
 
 const EMPTY_STATS: ReminderStats = {
   totalCompleted: 0,
@@ -483,6 +489,7 @@ export default function Settings() {
   const [scanning, setScanning] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [procFilter, setProcFilter] = useState("");
+  const [isMacos, setIsMacos] = useState(false);
 
   useEffect(() => {
     sectionRef.current = section;
@@ -497,11 +504,17 @@ export default function Settings() {
     let unlistenLicense: (() => void) | undefined;
     let unlistenStats: (() => void) | undefined;
     (async () => {
-      const [c, l, s] = await Promise.all([getConfig(), getLicenseStatus(), getStats()]);
+      const [c, l, s, platform] = await Promise.all([
+        getConfig(),
+        getLicenseStatus(),
+        getStats(),
+        getPlatform().catch(() => "unknown" as const),
+      ]);
       setCfg(c);
       storeSavedConfig(c);
       setLicense(l);
       setStats(s);
+      setIsMacos(platform === "macos");
       setSkipText(c.skipProcesses.join("\n"));
       setLoaded(true);
       unlistenConfig = await onConfigChanged((n) => {
@@ -865,15 +878,6 @@ export default function Settings() {
       : bgUri
         ? `url(${bgUri}) center/cover no-repeat`
         : "#000";
-  const currentScreensaver =
-    cfg.background.kind === "color"
-      ? SCREENSAVER_PRESETS.find(
-          (item) => item.background.toLowerCase() === cfg.background.value.toLowerCase(),
-        )
-      : undefined;
-  const currentScreensaverName =
-    cfg.background.kind === "image" ? "自定义图片" : currentScreensaver ? "预设屏保" : "自定义颜色";
-
   if (!loaded) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -945,8 +949,8 @@ export default function Settings() {
             {section === "general" && (
               <div className="space-y-6">
                 <SectionHeader title="通用" desc="启动与配色" />
-                <div className="space-y-6">
-                  <div className="space-y-2">
+                <div className="space-y-5 px-1">
+                  <div className="max-w-sm space-y-2">
                     <Label htmlFor="theme">主题配色</Label>
                     <Select
                       value={cfg.theme}
@@ -962,31 +966,35 @@ export default function Settings() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <Label htmlFor="autostart">开机自动启动</Label>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        登录系统后静默启动并缩到托盘后台运行
-                      </p>
+                  <div className="space-y-1 border-t pt-5">
+                    <div className="flex items-center justify-between gap-4 py-2">
+                      <div>
+                        <Label htmlFor="autostart">开机自动启动</Label>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          登录系统后静默启动并缩到托盘后台运行
+                        </p>
+                      </div>
+                      <Switch
+                        id="autostart"
+                        checked={cfg.autostart}
+                        onCheckedChange={(v) => update("autostart", v)}
+                      />
                     </div>
-                    <Switch
-                      id="autostart"
-                      checked={cfg.autostart}
-                      onCheckedChange={(v) => update("autostart", v)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <Label htmlFor="hide-dock-icon">关闭窗口后隐藏 Dock 图标</Label>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        macOS 专用；主窗口隐藏到托盘后，Dock 栏不再显示应用图标
-                      </p>
-                    </div>
-                    <Switch
-                      id="hide-dock-icon"
-                      checked={cfg.hideDockIconOnClose}
-                      onCheckedChange={(v) => update("hideDockIconOnClose", v)}
-                    />
+                    {isMacos && (
+                      <div className="flex items-center justify-between gap-4 py-2">
+                        <div>
+                          <Label htmlFor="hide-dock-icon">关闭窗口后隐藏 Dock 图标</Label>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            主窗口隐藏到托盘后，Dock 栏不再显示应用图标
+                          </p>
+                        </div>
+                        <Switch
+                          id="hide-dock-icon"
+                          checked={cfg.hideDockIconOnClose}
+                          onCheckedChange={(v) => update("hideDockIconOnClose", v)}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -996,7 +1004,7 @@ export default function Settings() {
               <div className="space-y-6">
                 <SectionHeader title="提醒" desc="设置间隔与每次提肛时长" />
                 <div className="space-y-5">
-                  <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className={PANEL_CLASS}>
                     <div className="mb-5">
                       <div className="text-sm font-medium">提醒节奏</div>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -1052,7 +1060,7 @@ export default function Settings() {
                       {REMINDER_TEMPLATES.map((item) => (
                         <button
                           key={item.id}
-                          className="rounded-xl border bg-background/70 p-3 text-left transition-colors hover:bg-accent"
+                          className="rounded-lg border bg-muted/20 p-3 text-left transition-colors hover:bg-accent"
                           type="button"
                           onClick={() => applyReminderTemplate(item.id)}
                         >
@@ -1064,7 +1072,7 @@ export default function Settings() {
                       ))}
                     </div>
                   </div>
-                  <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className={PANEL_CLASS}>
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <Label htmlFor="working-hours">工作时段提醒</Label>
@@ -1114,7 +1122,7 @@ export default function Settings() {
                           <div
                             key={label}
                             className={cn(
-                              "flex items-center justify-between rounded-xl border bg-background/70 px-3 py-2 text-sm",
+                              "flex items-center justify-between rounded-lg border bg-muted/20 px-3 py-2 text-sm",
                               !cfg.workingHoursEnabled && "opacity-55",
                             )}
                           >
@@ -1144,41 +1152,103 @@ export default function Settings() {
                 <SectionHeader title="外观" desc="覆盖窗口的文字与背景" />
                 <div className="space-y-6">
                   <div className="space-y-5">
-                    <div className="space-y-2">
-                      <Label htmlFor="msg">提示文字</Label>
-                      <Input
-                        id="msg"
-                        value={cfg.message}
-                        maxLength={64}
-                        onChange={(e) => update("message", e.target.value)}
-                      />
+                    <div className="px-1">
+                      <div className="space-y-2">
+                        <Label htmlFor="msg">提示文字</Label>
+                        <Input
+                          id="msg"
+                          value={cfg.message}
+                          maxLength={64}
+                          onChange={(e) => update("message", e.target.value)}
+                        />
+                      </div>
+                      <div className="mt-5 grid gap-4 md:grid-cols-3">
+                        <div className="space-y-2">
+                          <Label htmlFor="countdown-style">倒计时样式</Label>
+                          <Select
+                            value={cfg.countdownStyle}
+                            onValueChange={(value) =>
+                              update("countdownStyle", value as AppConfig["countdownStyle"])
+                            }
+                          >
+                            <SelectTrigger
+                              id="countdown-style"
+                              className="h-9 rounded-md bg-background"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {COUNTDOWN_STYLE_OPTIONS.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>
+                                  {item.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="message-size">文字大小</Label>
+                          <Select
+                            value={cfg.messageSize}
+                            onValueChange={(value) =>
+                              update("messageSize", value as AppConfig["messageSize"])
+                            }
+                          >
+                            <SelectTrigger
+                              id="message-size"
+                              className="h-9 rounded-md bg-background"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {APPEARANCE_SIZE_OPTIONS.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>
+                                  {item.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="progress-size">进度大小</Label>
+                          <Select
+                            value={cfg.progressSize}
+                            onValueChange={(value) =>
+                              update("progressSize", value as AppConfig["progressSize"])
+                            }
+                          >
+                            <SelectTrigger
+                              id="progress-size"
+                              className="h-9 rounded-md bg-background"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {APPEARANCE_SIZE_OPTIONS.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>
+                                  {item.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="rounded-2xl border bg-card p-5 shadow-sm">
-                      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className={PANEL_CLASS}>
+                      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                         <div>
                           <Label>提醒屏保</Label>
-                          <p className="mt-1 text-sm text-muted-foreground">
-                            当前使用：{currentScreensaverName}
-                          </p>
                         </div>
                         <Button variant="outline" onClick={openScreensaverDialog}>
                           管理屏保
                         </Button>
                       </div>
-                      <div
-                        className="mt-4 grid aspect-[3/1] w-full grid-rows-[1fr_auto_1fr] rounded-xl border px-4 py-4"
-                        style={{ background: bgPreview, color: cfg.textColor }}
-                      >
-                        <span className="row-start-2 text-center text-2xl font-semibold leading-none drop-shadow">
-                          {cfg.message || "提肛时间到"}
-                        </span>
-                        <div className="row-start-3 flex items-center justify-center">
-                          <span className="font-mono text-sm font-bold tabular-nums drop-shadow">
-                            {formatDuration(cfg.holdSecs)}
-                          </span>
-                        </div>
-                      </div>
+                      <ReminderStagePreview
+                        backgroundStyle={{ background: bgPreview }}
+                        config={cfg}
+                        warn={cfg.holdSecs > HOLD_WARN_SECS}
+                      />
                     </div>
                   </div>
 
@@ -1222,28 +1292,27 @@ export default function Settings() {
                                   onClick={selectCustomScreensaver}
                                 >
                                   {screensaverDraftBgUri ? (
-                                    <span
-                                      className={cn(
-                                        "grid aspect-video w-full grid-rows-[1fr_auto_1fr] rounded-md border bg-cover bg-center px-3 py-3 transition-colors hover:border-primary",
-                                        screensaverDraft.background.kind === "image" &&
-                                          "border-primary",
-                                      )}
-                                      style={{
-                                        backgroundImage: `url(${screensaverDraftBgUri})`,
-                                        color: screensaverDraft.textColor,
-                                      }}
-                                    >
+                                    <span className="relative block">
                                       {screensaverDraft.background.kind === "image" && (
-                                        <span className="absolute right-3 top-3 rounded-full bg-primary p-1 text-primary-foreground">
+                                        <span className="absolute right-3 top-3 z-10 rounded-full bg-primary p-1 text-primary-foreground">
                                           <Check className="h-3.5 w-3.5" />
                                         </span>
                                       )}
-                                      <span className="row-start-2 text-center text-base font-semibold leading-none drop-shadow">
-                                        {cfg.message || "提肛时间到"}
-                                      </span>
-                                      <span className="row-start-3 flex items-center justify-center font-mono text-xs font-bold tabular-nums drop-shadow">
-                                        {formatDuration(cfg.holdSecs)}
-                                      </span>
+                                      <ReminderStagePreview
+                                        backgroundStyle={{
+                                          backgroundImage: `url(${screensaverDraftBgUri})`,
+                                          backgroundPosition: "center",
+                                          backgroundSize: "cover",
+                                        }}
+                                        className={cn(
+                                          "rounded-md transition-colors hover:border-primary",
+                                          screensaverDraft.background.kind === "image" &&
+                                            "border-primary",
+                                        )}
+                                        config={{ ...cfg, textColor: screensaverDraft.textColor }}
+                                        textColor={screensaverDraft.textColor}
+                                        warn={cfg.holdSecs > HOLD_WARN_SECS}
+                                      />
                                     </span>
                                   ) : (
                                     <span className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:bg-accent">
@@ -1286,23 +1355,16 @@ export default function Settings() {
                                           <Check className="h-3.5 w-3.5" />
                                         </span>
                                       )}
-                                      <span
+                                      <ReminderStagePreview
+                                        backgroundStyle={{ background: item.background }}
                                         className={cn(
-                                          "grid aspect-video w-full grid-rows-[1fr_auto_1fr] rounded-md border px-3 py-3 transition-colors group-hover:border-primary",
+                                          "rounded-md transition-colors group-hover:border-primary",
                                           selected && "border-primary",
                                         )}
-                                        style={{
-                                          background: item.background,
-                                          color: item.textColor,
-                                        }}
-                                      >
-                                        <span className="row-start-2 text-center text-base font-semibold leading-none drop-shadow">
-                                          {cfg.message || "提肛时间到"}
-                                        </span>
-                                        <span className="row-start-3 flex items-center justify-center font-mono text-xs font-bold tabular-nums drop-shadow">
-                                          {formatDuration(cfg.holdSecs)}
-                                        </span>
-                                      </span>
+                                        config={{ ...cfg, textColor: item.textColor }}
+                                        textColor={item.textColor}
+                                        warn={cfg.holdSecs > HOLD_WARN_SECS}
+                                      />
                                     </button>
                                   );
                                 })}
@@ -1331,7 +1393,7 @@ export default function Settings() {
                   title="白名单"
                   desc="前台进程命中任一名称（不区分大小写）时跳过本轮提醒每行一个"
                 />
-                <div className="space-y-3">
+                <div className="space-y-4 px-1">
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={scan} disabled={scanning}>
                       <Search className="h-4 w-4" />
@@ -1344,15 +1406,15 @@ export default function Settings() {
                     )}
                   </div>
                   {scanOpen && (
-                    <div className="rounded-md border">
-                      <div className="border-b p-2">
+                    <div className="rounded-lg border bg-card/80">
+                      <div className="border-b p-3">
                         <Input
                           placeholder="过滤进程名…"
                           value={procFilter}
                           onChange={(e) => setProcFilter(e.target.value)}
                         />
                       </div>
-                      <div className="max-h-56 overflow-y-auto p-1">
+                      <div className="max-h-56 overflow-y-auto p-2">
                         {filteredProcs.length === 0 ? (
                           <p className="p-3 text-sm text-muted-foreground">无匹配进程</p>
                         ) : (
@@ -1402,7 +1464,7 @@ export default function Settings() {
                     ["连续天数", stats.currentStreakDays, "连续有完成记录的天数"],
                     ["累计完成", stats.totalCompleted, "包含手动触发完成"],
                   ].map(([label, value, hint]) => (
-                    <div key={label} className="rounded-2xl border bg-card p-5 shadow-sm">
+                    <div key={label} className={PANEL_CLASS}>
                       <div className="text-sm text-muted-foreground">{label}</div>
                       <div className="mt-3 text-4xl font-semibold tracking-tight">{value}</div>
                       <div className="mt-2 text-xs text-muted-foreground">{hint}</div>
@@ -1410,7 +1472,7 @@ export default function Settings() {
                   ))}
                 </div>
 
-                <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                <div className={PANEL_CLASS}>
                   <div className="mb-5 flex items-center justify-between gap-3">
                     <div>
                       <div className="text-sm font-medium">最近 7 天</div>
@@ -1426,7 +1488,7 @@ export default function Settings() {
                   <div className="grid h-56 grid-cols-7 items-end gap-3">
                     {lastSevenDays.map((item) => (
                       <div key={item.key} className="flex h-full flex-col justify-end gap-2">
-                        <div className="flex flex-1 items-end justify-center rounded-xl bg-muted/45 px-2 py-2">
+                        <div className="flex flex-1 items-end justify-center rounded-lg bg-muted/25 px-2 py-2">
                           <div
                             className="w-full rounded-lg bg-primary transition-all"
                             style={{
@@ -1452,9 +1514,8 @@ export default function Settings() {
               <div className="space-y-6">
                 <SectionHeader title="授权" desc="管理试用、机器码和授权码" />
 
-                <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <div className="overflow-hidden rounded-xl border bg-card/80">
                   <div className="relative p-6">
-                    <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 rounded-full bg-primary/15 blur-3xl" />
                     <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                       <div className="space-y-3">
                         <span
@@ -1474,7 +1535,7 @@ export default function Settings() {
                       </div>
 
                       <div className="grid min-w-[260px] grid-cols-2 gap-3">
-                        <div className="rounded-xl border bg-background/70 p-3">
+                        <div className={SUB_PANEL_CLASS}>
                           <div className="text-xs text-muted-foreground">授权状态</div>
                           <div className="mt-1 flex items-center gap-2 text-sm font-medium">
                             <span
@@ -1486,7 +1547,7 @@ export default function Settings() {
                             <span>{license?.state === "licensed" ? "已激活" : "未激活"}</span>
                           </div>
                         </div>
-                        <div className="rounded-xl border bg-background/70 p-3">
+                        <div className={SUB_PANEL_CLASS}>
                           <div className="text-xs text-muted-foreground">
                             {license?.state === "licensed" ? "授权期限" : "试用时间"}
                           </div>
@@ -1508,7 +1569,7 @@ export default function Settings() {
                 </div>
 
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1.04fr)_minmax(320px,0.96fr)]">
-                  <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className={PANEL_CLASS}>
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-medium">授权详情</div>
@@ -1517,7 +1578,7 @@ export default function Settings() {
                       <KeyRound className="h-5 w-5 text-muted-foreground" />
                     </div>
 
-                    <div className="mb-4 rounded-xl border bg-muted/40 p-3">
+                    <div className={cn(SUB_PANEL_CLASS, "mb-4")}>
                       <div className="flex items-center justify-between gap-3">
                         <div className="text-xs text-muted-foreground">当前机器码</div>
                         <Button
@@ -1535,18 +1596,18 @@ export default function Settings() {
                       </div>
                     </div>
 
-                    <div className="space-y-4 text-sm">
-                      <div className="rounded-xl border bg-background/70 p-3">
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div className={SUB_PANEL_CLASS}>
                         <div className="text-xs text-muted-foreground">邮箱</div>
                         <div className="mt-1 break-all">{license?.license?.email || "未激活"}</div>
                       </div>
-                      <div className="rounded-xl border bg-background/70 p-3">
+                      <div className={SUB_PANEL_CLASS}>
                         <div className="text-xs text-muted-foreground">授权时间</div>
                         <div className="mt-1">
                           {license?.license ? formatDate(license.license.issuedAt) : "未激活"}
                         </div>
                       </div>
-                      <div className="rounded-xl border bg-background/70 p-3">
+                      <div className={SUB_PANEL_CLASS}>
                         <div className="text-xs text-muted-foreground">到期时间</div>
                         <div className="mt-1">
                           {license?.license
@@ -1556,14 +1617,14 @@ export default function Settings() {
                             : "未激活"}
                         </div>
                       </div>
-                      <div className="rounded-xl border bg-background/70 p-3">
+                      <div className={SUB_PANEL_CLASS}>
                         <div className="text-xs text-muted-foreground">授权编号</div>
                         <div className="mt-1 break-all font-mono">
                           {license?.license?.licenseId || "未生成"}
                         </div>
                       </div>
                       {license?.license && (
-                        <div className="flex justify-end">
+                        <div className="flex justify-end sm:col-span-2">
                           <Button
                             variant="outline"
                             onClick={removeLicense}
@@ -1576,7 +1637,7 @@ export default function Settings() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border bg-card p-5 shadow-sm">
+                  <div className={PANEL_CLASS}>
                     <div className="mb-4">
                       <Label htmlFor="license-key">授权码</Label>
                       <p className="mt-1 text-sm text-muted-foreground">

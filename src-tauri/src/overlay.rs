@@ -9,6 +9,9 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 #[serde(rename_all = "camelCase")]
 pub struct OverlayPayload {
     pub message: String,
+    pub message_size: String,
+    pub countdown_style: String,
+    pub progress_size: String,
     pub text_color: String,
     pub background: crate::config::Background,
     pub hold_secs: u32,
@@ -111,6 +114,9 @@ impl OverlayManager {
 
         let payload = OverlayPayload {
             message: cfg.message.clone(),
+            message_size: cfg.message_size.clone(),
+            countdown_style: cfg.countdown_style.clone(),
+            progress_size: cfg.progress_size.clone(),
             text_color: cfg.text_color.clone(),
             background: cfg.background.clone(),
             hold_secs: cfg.hold_secs,

@@ -27,20 +27,20 @@
   .dark {
     --background: 220 18% 13%;
     --foreground: 42 22% 92%;
-    --card: 220 16% 17%;
+    --card: 220 16% 15%;
     --card-foreground: 42 22% 92%;
     --primary: 38 92% 55%;
     --primary-foreground: 28 28% 10%;
     --secondary: 220 13% 22%;
     --secondary-foreground: 42 22% 92%;
-    --muted: 220 14% 21%;
+    --muted: 220 14% 18%;
     --muted-foreground: 220 10% 72%;
     --accent: 220 14% 24%;
     --accent-foreground: 42 22% 94%;
     --destructive: 0 72% 62%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 13% 30%;
-    --input: 220 13% 30%;
+    --border: 220 12% 23%;
+    --input: 220 12% 24%;
     --ring: 38 92% 58%;
   }
 }
@@ -59,8 +59,8 @@
 
   .dark body {
     background:
-      radial-gradient(circle at 18% 0%, hsl(38 70% 18% / 0.16), transparent 28rem),
-      radial-gradient(circle at 88% 16%, hsl(178 55% 20% / 0.14), transparent 26rem),
+      radial-gradient(circle at 18% 0%, hsl(38 70% 18% / 0.08), transparent 28rem),
+      radial-gradient(circle at 88% 16%, hsl(178 55% 20% / 0.07), transparent 26rem),
       hsl(var(--background));
   }
 
@@ -80,4 +80,13 @@ body.overlay {
 
 body.overlay * {
   cursor: none !important;
+}
+
+@keyframes flip-clock-page {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(-92deg);
+  }
 }

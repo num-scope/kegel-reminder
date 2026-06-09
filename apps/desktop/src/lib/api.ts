@@ -6,6 +6,13 @@ export async function getConfig(): Promise<AppConfig> {
   return invoke<AppConfig>("get_config");
 }
 
+export type DesktopPlatform = "macos" | "windows" | "linux" | "unknown";
+
+/** 读取当前运行平台，用于隐藏平台专属设置 */
+export async function getPlatform(): Promise<DesktopPlatform> {
+  return invoke<DesktopPlatform>("get_platform");
+}
+
 /** 保存完整配置并让后端重新计算提醒节奏 */
 export async function setConfig(config: AppConfig): Promise<AppConfig> {
   return invoke<AppConfig>("set_config", { config });
@@ -83,6 +90,9 @@ export async function overlayReady(label: string): Promise<void> {
 
 export interface OverlayPayload {
   message: string;
+  messageSize: AppConfig["messageSize"];
+  countdownStyle: AppConfig["countdownStyle"];
+  progressSize: AppConfig["progressSize"];
   textColor: string;
   background: AppConfig["background"];
   holdSecs: number;

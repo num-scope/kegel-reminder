@@ -28,6 +28,9 @@ pub struct AppConfig {
     pub interval_secs: u64,
     pub hold_secs: u32,
     pub message: String,
+    pub message_size: String,
+    pub countdown_style: String,
+    pub progress_size: String,
     pub text_color: String,
     pub background: Background,
     pub custom_screensaver_image: String,
@@ -49,6 +52,9 @@ impl Default for AppConfig {
             interval_secs: 30 * 60,
             hold_secs: 60,
             message: "提肛时间到".into(),
+            message_size: "normal".into(),
+            countdown_style: "classic".into(),
+            progress_size: "normal".into(),
             text_color: "#ffffff".into(),
             background: Background::default(),
             custom_screensaver_image: String::new(),
@@ -68,7 +74,7 @@ impl Default for AppConfig {
 impl AppConfig {
     pub const INTERVAL_MIN_SECS: u64 = 30 * 60;
     pub const INTERVAL_MAX_SECS: u64 = 2 * 60 * 60;
-    pub const HOLD_MIN_SECS: u32 = 30;
+    pub const HOLD_MIN_SECS: u32 = 1;
     pub const HOLD_MAX_SECS: u32 = 300;
 
     /// 清洗用户配置，确保写入磁盘前始终落在业务允许范围内
@@ -81,6 +87,18 @@ impl AppConfig {
             .clamp(Self::HOLD_MIN_SECS, Self::HOLD_MAX_SECS);
         if !matches!(self.theme.as_str(), "light" | "dark" | "system") {
             self.theme = "system".into();
+        }
+        if !matches!(self.message_size.as_str(), "small" | "normal" | "large") {
+            self.message_size = "normal".into();
+        }
+        if !matches!(
+            self.countdown_style.as_str(),
+            "classic" | "flip" | "windows" | "macos" | "ring"
+        ) {
+            self.countdown_style = "classic".into();
+        }
+        if !matches!(self.progress_size.as_str(), "small" | "normal" | "large") {
+            self.progress_size = "normal".into();
         }
         self.work_start_minute = self.work_start_minute.min(23 * 60 + 59);
         self.work_end_minute = self.work_end_minute.min(23 * 60 + 59);
