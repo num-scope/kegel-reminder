@@ -27,6 +27,13 @@ const fallbackDownloadBaseUrl = "https://kegel-reminder-downloads.wu-clan.cc";
 const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d5894.r2.dev";
 const qqUrl = "https://pd.qq.com/s/ckdyhy4vy?b=5";
 const contactUrl = qqUrl;
+const weixinPayUrl = "/pay/weixin.jpg";
+const alipayPayUrl = "/pay/zfb.jpg";
+
+const paymentOptions = [
+  { id: "微信", label: "微信", image: weixinPayUrl, hint: "微信扫一扫" },
+  { id: "支付宝", label: "支付宝", image: alipayPayUrl, hint: "支付宝扫一扫" },
+] as const;
 
 type ReleaseManifestState = {
   manifest: ReleaseManifest | null;
@@ -39,21 +46,6 @@ const platformNames: Record<Platform, string> = {
   macos: "macOS",
   linux: "Linux",
 };
-
-const partnerItems = [
-  "研发团队",
-  "设计团队",
-  "产品团队",
-  "运营团队",
-  "内容创作",
-  "财务行政",
-  "客服支持",
-  "远程办公",
-  "个人效率",
-  "Windows",
-  "macOS",
-  "Linux",
-];
 
 type FeatureKey = "appearance" | "schedule" | "whitelist";
 
@@ -89,14 +81,6 @@ const featureTabs: FeatureTab[] = [
   },
 ];
 
-const productivityItems = ["提醒文案可配置", "工作时段可设定", "白名单降低打扰", "托盘后台运行"];
-
-const stats = [
-  ["自定义", "提醒文案"],
-  ["3 个", "桌面系统"],
-  ["7 天", "完整试用"],
-];
-
 const integrations = [
   ["研发工作", "长时间编码、调试和阅读代码时，用全屏倒计时提醒中断久坐"],
   ["设计创作", "面对画布、稿件和细节调整时，定时离开屏幕片刻"],
@@ -104,6 +88,73 @@ const integrations = [
   ["内容生产", "剪辑、写作、排版和审核时，让桌面提醒适时暂停"],
   ["远程办公", "缺少自然打断的工作环境里，用桌面提醒打断连续久坐"],
   ["跨平台桌面", "支持 Windows、macOS、Linux，覆盖常见办公电脑"],
+];
+
+type Feedback = {
+  name: string;
+  avatar: string;
+  role: string;
+  system: Platform;
+  text: string;
+};
+
+const feedbacks: Feedback[] = [
+  {
+    name: "林野",
+    avatar: "/avatars/keyboard.svg",
+    role: "后端开发",
+    system: "windows",
+    text: "普通通知我基本都会忽略，全屏倒计时反而能让我真的停一下",
+  },
+  {
+    name: "Mia",
+    avatar: "/avatars/cat.svg",
+    role: "UI 设计师",
+    system: "macos",
+    text: "提醒文字可以改成自己的口吻，这点很重要，看起来不像软件在管我",
+  },
+  {
+    name: "周同学",
+    avatar: "/avatars/plant.svg",
+    role: "产品经理",
+    system: "macos",
+    text: "会议软件加进白名单后，日常用起来不会在关键时刻乱打断",
+  },
+  {
+    name: "Aiden",
+    avatar: "/avatars/tea.svg",
+    role: "远程办公",
+    system: "windows",
+    text: "比番茄钟更直接，它不是让我管理时间，是提醒我别一直坐着",
+  },
+  {
+    name: "vico",
+    avatar: "/avatars/window.svg",
+    role: "前端开发",
+    system: "linux",
+    text: "Linux 也能用这一点挺少见，提醒和白名单配置都够直接",
+  },
+  {
+    name: "清禾",
+    avatar: "/avatars/mountain.svg",
+    role: "内容运营",
+    system: "windows",
+    text: "我把文案改成喝水和走两步，比默认通知更容易真的执行",
+  },
+  {
+    name: "Nolan",
+    avatar: "/avatars/lamp.svg",
+    role: "独立开发者",
+    system: "macos",
+    text: "最喜欢的是倒计时结束自动退场，不需要再多点一次确认",
+  },
+  {
+    name: "阿澈",
+    avatar: "/avatars/chart.svg",
+    role: "数据分析",
+    system: "windows",
+    text: "它不会帮我做健康管理，但能稳定把久坐这件事打断",
+  },
 ];
 
 const pricingPlans = [
@@ -126,6 +177,49 @@ const pricingPlans = [
     ["单设备长期授权", "激活后完全离线可用", "一次购买长期有效"],
   ],
 ];
+
+const purchasePlans = [
+  {
+    id: "annual",
+    name: "个人年度授权",
+    price: "9.9",
+    desc: "适合先长期使用一年",
+  },
+  {
+    id: "lifetime",
+    name: "长期授权",
+    price: "19.9",
+    desc: "适合同一台电脑长期使用",
+  },
+];
+
+const emptyPurchaseForm = {
+  plan: "lifetime",
+  email: "",
+  contact: "",
+  machineCode: "",
+  paymentMethod: "",
+  paymentNo: "",
+  note: "",
+};
+
+function getPurchaseHref(index: number) {
+  if (index === 1) return "/purchase?plan=annual";
+  if (index === 2) return "/purchase?plan=lifetime";
+  return "#download";
+}
+
+function getInitialPurchaseForm() {
+  if (typeof window === "undefined") return emptyPurchaseForm;
+
+  const plan = new URLSearchParams(window.location.search).get("plan");
+  const validPlan = purchasePlans.some((item) => item.id === plan) ? plan : emptyPurchaseForm.plan;
+
+  return {
+    ...emptyPurchaseForm,
+    plan: validPlan,
+  };
+}
 
 const faqs = [
   [
@@ -152,15 +246,6 @@ const faqs = [
     "日常使用需要联网吗",
     "不需要。激活完成后，授权校验和日常提醒都在本机完成。联网主要用于下载新版本和获取支持",
   ],
-];
-
-const testimonials = [
-  ["研发团队", "长时间编码和排查问题时，用桌面提醒打断连续久坐"],
-  ["设计团队", "面对画布和稿件细节时，提醒自己定时离开屏幕片刻"],
-  ["产品团队", "会议、文档和评审切换频繁，白名单可以减少关键时刻误打扰"],
-  ["运营支持", "处理表格、后台和用户问题时，让桌面主动提醒自己暂停片刻"],
-  ["远程办公", "没有自然打断的工作环境里，用可预期的提醒中断久坐"],
-  ["个人用户", "提醒内容不受产品名限制，本质是给电脑前的人一个清晰、不可忽略的久坐提醒"],
 ];
 
 function detectPlatform(): Platform {
@@ -264,9 +349,24 @@ function App() {
   const release = useReleaseManifest();
   const { mode, effectiveTheme, setMode } = useLandingTheme();
   const currentPlatform = useMemo(detectPlatform, []);
+  const purchasePage = window.location.pathname === "/purchase";
   const primaryAsset =
     release.manifest?.assets.find((asset) => asset.platform === currentPlatform) ||
     release.manifest?.assets[0];
+
+  if (purchasePage) {
+    return (
+      <main>
+        <Header
+          mode={mode}
+          effectiveTheme={effectiveTheme}
+          onThemeToggle={() => setMode(effectiveTheme === "dark" ? "light" : "dark")}
+        />
+        <PurchasePage />
+        <Footer />
+      </main>
+    );
+  }
 
   return (
     <main>
@@ -276,16 +376,12 @@ function App() {
         onThemeToggle={() => setMode(effectiveTheme === "dark" ? "light" : "dark")}
       />
       <Hero primaryAsset={primaryAsset} release={release} />
-      <Partners />
       <FeatureOne />
-      <FeatureTwo />
       <ReadyCta />
-      <Stats />
       <Integrations />
-      <IntegrationsCta />
       <Pricing currentPlatform={currentPlatform} release={release} />
+      <FeedbackWall />
       <Faq />
-      <Testimonials />
       <SupportCta />
       <Footer />
     </main>
@@ -364,15 +460,15 @@ function Header({
   return (
     <header className="site-header">
       <nav className="nav-shell" aria-label="Main navigation">
-        <div className="brand" aria-label="提肛了吗">
+        <a className="brand" href="/" aria-label="提肛了吗首页">
           <img src="/logo.svg" alt="" />
           <span>提肛了吗</span>
-        </div>
+        </a>
         <div className="nav-center">
-          <a href="#features">功能</a>
-          <a href="#pricing">价格</a>
-          <a href="#download">下载</a>
-          <a href="#faq">问题</a>
+          <a href="/#features">功能</a>
+          <a href="/#pricing">价格</a>
+          <a href="/#download">下载</a>
+          <a href="/#faq">问题</a>
         </div>
         <div className="nav-actions">
           <button
@@ -387,8 +483,8 @@ function Header({
               {mode === "system" ? "跟随系统" : effectiveTheme === "dark" ? "亮色" : "暗色"}
             </span>
           </button>
-          <a className="signup" {...externalLinkAttrs(qqUrl)}>
-            联系购买
+          <a className="signup" href="/purchase">
+            购买授权
           </a>
         </div>
       </nav>
@@ -417,7 +513,7 @@ function Hero({
           </a>
         ) : (
           <a className="primary-link disabled" {...externalLinkAttrs(contactUrl)}>
-            <Download size={16} /> 获取下载支持
+            <Download size={16} /> 查看下载方式
           </a>
         )}
       </div>
@@ -450,19 +546,6 @@ function SectionHeading({ kicker, title, text }: { kicker: string; title: string
       <h2>{title}</h2>
       <p>{text}</p>
     </div>
-  );
-}
-
-function Partners() {
-  return (
-    <section className="partners-section">
-      <h2>为长期面对电脑的工作者设计</h2>
-      <div className="partner-grid">
-        {partnerItems.map((item) => (
-          <span key={item}>{item}</span>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -499,32 +582,6 @@ function FeatureOne() {
   );
 }
 
-function FeatureTwo() {
-  return (
-    <section className="section-block feature-two">
-      <div className="feature-two-heading">
-        <SectionHeading
-          kicker="功能"
-          text="真实触发时进入全屏倒计时：提示文字居中，倒计时位于下方，倒计时结束后自动退场"
-          title="真实的全屏提醒效果"
-        />
-      </div>
-      <div className="productivity-card">
-        <img
-          className="overlay-real-shot"
-          src="/desktop-overlay-real.png"
-          alt="提肛了吗触发提醒真实截图"
-        />
-        <div className="productivity-list">
-          {productivityItems.map((item) => (
-            <span key={item}>{item}</span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function ReadyCta() {
   return (
     <section className="ready-section">
@@ -534,27 +591,6 @@ function ReadyCta() {
         <a className="primary-link" href="#download">
           开始试用
         </a>
-        <QqLink className="secondary-link">联系购买</QqLink>
-      </div>
-    </section>
-  );
-}
-
-function Stats() {
-  return (
-    <section className="section-block stats-section">
-      <SectionHeading
-        kicker="产品边界"
-        text="用尽量轻的产品形态，解决一个每天都会出现的问题：连续面对电脑时，久坐需要被及时打断"
-        title="轻量产品，边界清晰"
-      />
-      <div className="stats-grid">
-        {stats.map(([value, label]) => (
-          <article key={label}>
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </article>
-        ))}
       </div>
     </section>
   );
@@ -581,21 +617,57 @@ function Integrations() {
   );
 }
 
-function IntegrationsCta() {
+function FeedbackWall() {
+  const firstRow = feedbacks.filter((_, index) => index % 2 === 0);
+  const secondRow = feedbacks.filter((_, index) => index % 2 === 1);
+
   return (
-    <section className="integration-cta">
-      <img className="large-mark" src="/logo.svg" alt="" />
-      <h2>让凯格尔提醒成为桌面日常的一部分</h2>
-      <p>你负责定义提醒内容，它负责准时出现，并在倒计时结束后自动退场</p>
-      <div>
-        <a className="primary-link" href="#download">
-          开始试用
-        </a>
-        <a className="secondary-link" {...externalLinkAttrs(contactUrl)}>
-          QQ 支持
-        </a>
+    <section className="section-block feedback-section">
+      <SectionHeading
+        kicker="反馈"
+        text="他们不是在评价一个提醒工具，而是在描述它如何打断一次久坐"
+        title="来自电脑前的真实反馈"
+      />
+      <div className="feedback-marquee" aria-label="早期用户反馈">
+        <FeedbackRow items={firstRow} />
+        <FeedbackRow reverse items={secondRow} />
       </div>
     </section>
+  );
+}
+
+function FeedbackRow({ items, reverse = false }: { items: Feedback[]; reverse?: boolean }) {
+  const loopItems = [...items, ...items].map((item, index) => ({
+    item,
+    loopKey: `${item.name}-${item.system}-${index < items.length ? "a" : "b"}`,
+  }));
+  return (
+    <div className={reverse ? "feedback-row reverse" : "feedback-row"}>
+      <div className="feedback-track">
+        {loopItems.map(({ item, loopKey }) => {
+          return (
+            <article className="feedback-card" key={loopKey}>
+              <header>
+                <div className="feedback-user">
+                  <img
+                    className="feedback-avatar"
+                    src={item.avatar}
+                    alt={`${item.name} 头像`}
+                    loading="lazy"
+                  />
+                  <div>
+                    <strong>{item.name}</strong>
+                    <small>{item.role}</small>
+                  </div>
+                </div>
+                <span className="feedback-system">{platformNames[item.system]}</span>
+              </header>
+              <p>「{item.text}」</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -633,7 +705,7 @@ function Pricing({
               <strong>{price}</strong>
             )}
             <p>{label}</p>
-            {index === 0 ? <a href="#download">下载试用</a> : <QqLink>联系购买</QqLink>}
+            <a href={getPurchaseHref(index)}>{index === 0 ? "下载试用" : "购买授权"}</a>
             <ul>
               {(features as string[]).map((feature) => (
                 <li key={feature}>
@@ -689,6 +761,277 @@ function Pricing({
   );
 }
 
+function purchaseSummary(form: typeof emptyPurchaseForm) {
+  const plan = purchasePlans.find((item) => item.id === form.plan) || purchasePlans[1];
+  return [
+    `授权类型：${plan.name}`,
+    `价格：¥${plan.price}`,
+    `邮箱：${form.email}`,
+    `辅助联系方式：${form.contact || "未填写"}`,
+    `机器码：${form.machineCode}`,
+    `付款方式：${form.paymentMethod || "未填写"}`,
+    `付款备注：${form.paymentNo || "未填写"}`,
+    `补充说明：${form.note || "无"}`,
+  ].join("\n");
+}
+
+function Purchase() {
+  const [form, setForm] = useState(getInitialPurchaseForm);
+  const [status, setStatus] = useState<"idle" | "done">("idle");
+  const [message, setMessage] = useState("");
+  const [activePayment, setActivePayment] = useState<(typeof paymentOptions)[number] | null>(null);
+  const selectedPlan = purchasePlans.find((item) => item.id === form.plan) || purchasePlans[1];
+
+  useEffect(() => {
+    if (!activePayment) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActivePayment(null);
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activePayment]);
+
+  const choosePayment = (option: (typeof paymentOptions)[number]) => {
+    updateForm("paymentMethod", option.label);
+    setActivePayment(option);
+  };
+
+  const updateForm = (key: keyof typeof emptyPurchaseForm, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const normalized = {
+      ...form,
+      email: form.email.trim(),
+      contact: form.contact.trim(),
+      machineCode: form.machineCode.trim(),
+      paymentMethod: form.paymentMethod.trim(),
+      paymentNo: form.paymentNo.trim(),
+      note: form.note.trim(),
+    };
+    if (!normalized.paymentMethod) {
+      setMessage("请选择付款方式");
+      return;
+    }
+    if (!normalized.email || !normalized.machineCode) {
+      setMessage("请填写邮箱和机器码");
+      return;
+    }
+    setMessage("");
+    try {
+      await navigator.clipboard.writeText(purchaseSummary(normalized));
+      setStatus("done");
+      setMessage("购买信息已复制，请在 QQ 频道发送付款记录");
+    } catch {
+      setMessage("复制失败，请手动复制页面中的购买信息");
+      setStatus("idle");
+      return;
+    }
+    setForm(normalized);
+  };
+
+  return (
+    <section id="purchase" className="purchase-section">
+      <div className="purchase-panel">
+        <form className="purchase-form" onSubmit={submit}>
+          <header className="purchase-block-head">
+            <span>01</span>
+            <div>
+              <h2>选择授权</h2>
+              <p>选择适合当前电脑的授权</p>
+            </div>
+          </header>
+          <div className="purchase-plan-grid" role="radiogroup" aria-label="选择授权类型">
+            {purchasePlans.map((plan) => (
+              <button
+                className={form.plan === plan.id ? "active" : ""}
+                key={plan.id}
+                type="button"
+                role="radio"
+                aria-checked={form.plan === plan.id}
+                onClick={() => updateForm("plan", plan.id)}
+              >
+                <span>{plan.name}</span>
+                <strong>¥{plan.price}</strong>
+                <small>{plan.desc}</small>
+              </button>
+            ))}
+          </div>
+          <header className="purchase-block-head">
+            <span>02</span>
+            <div>
+              <h2>选择付款方式</h2>
+              <p>扫码完成付款</p>
+            </div>
+          </header>
+          <div className="payment-method-grid" aria-label="选择付款方式">
+            {paymentOptions.map((option) => (
+              <button
+                className={form.paymentMethod === option.label ? "active" : ""}
+                key={option.id}
+                type="button"
+                onClick={() => choosePayment(option)}
+              >
+                <strong>{option.label}</strong>
+                <small>{option.hint}</small>
+              </button>
+            ))}
+          </div>
+          <header className="purchase-block-head">
+            <span>03</span>
+            <div>
+              <h2>填写授权信息</h2>
+              <p>用于核对付款并发送授权码</p>
+            </div>
+          </header>
+          <div className="purchase-field-grid">
+            <label>
+              <span>邮箱</span>
+              <input
+                required
+                type="email"
+                value={form.email}
+                placeholder="customer@example.com"
+                onChange={(event) => updateForm("email", event.target.value)}
+              />
+            </label>
+            <label>
+              <span>辅助联系方式</span>
+              <input
+                value={form.contact}
+                placeholder="QQ / 微信，可选"
+                onChange={(event) => updateForm("contact", event.target.value)}
+              />
+            </label>
+          </div>
+          <div className="purchase-field-grid">
+            <label>
+              <span>付款备注</span>
+              <input
+                value={form.paymentNo}
+                placeholder="转账备注或付款昵称"
+                onChange={(event) => updateForm("paymentNo", event.target.value)}
+              />
+            </label>
+            <label>
+              <span>机器码</span>
+              <input
+                required
+                value={form.machineCode}
+                placeholder="在桌面应用授权页面复制当前机器码"
+                onChange={(event) => updateForm("machineCode", event.target.value)}
+              />
+            </label>
+          </div>
+          <label>
+            <span>补充说明</span>
+            <input
+              value={form.note}
+              placeholder="可填写发码偏好或其他备注"
+              onChange={(event) => updateForm("note", event.target.value)}
+            />
+          </label>
+          {message ? <div className="purchase-message">{message}</div> : null}
+          <div className="purchase-actions">
+            <button className="primary-link" type="submit">
+              {status === "done" ? "重新复制购买信息" : "复制购买信息"}
+            </button>
+            <QqLink className="secondary-link">打开 QQ 频道</QqLink>
+          </div>
+        </form>
+        <aside className="purchase-summary">
+          <span>订单摘要</span>
+          <h3>{selectedPlan.name}</h3>
+          <div className="summary-price">¥{selectedPlan.price}</div>
+          <dl className="purchase-summary-list">
+            <div>
+              <dt>付款方式</dt>
+              <dd>{form.paymentMethod || "未选择"}</dd>
+            </div>
+            <div>
+              <dt>授权设备</dt>
+              <dd>当前电脑</dd>
+            </div>
+            <div>
+              <dt>发码方式</dt>
+              <dd>QQ 频道</dd>
+            </div>
+          </dl>
+          <p className="purchase-summary-note">复制购买信息后，在 QQ 频道发送付款记录</p>
+        </aside>
+      </div>
+      {activePayment ? (
+        <PaymentDialog
+          amount={selectedPlan.price}
+          method={activePayment}
+          planName={selectedPlan.name}
+          onClose={() => setActivePayment(null)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function PaymentDialog({
+  amount,
+  method,
+  onClose,
+  planName,
+}: {
+  amount: string;
+  method: (typeof paymentOptions)[number];
+  onClose: () => void;
+  planName: string;
+}) {
+  return (
+    <div
+      className="payment-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${method.label}收款码`}
+    >
+      <button
+        className="payment-dialog-backdrop"
+        type="button"
+        aria-label="关闭收款码"
+        onClick={onClose}
+      />
+      <div className="payment-dialog-card">
+        <button
+          className="payment-dialog-close"
+          type="button"
+          aria-label="关闭收款码"
+          onClick={onClose}
+        >
+          ×
+        </button>
+        <span>{method.label}付款</span>
+        <h2>{planName}</h2>
+        <strong>¥{amount}</strong>
+        <img src={method.image} alt={`${method.label}收款码`} />
+        <p>扫码付款后，填写邮箱、机器码并复制给我们核对，您也可以选择稍后付款</p>
+      </div>
+    </div>
+  );
+}
+
+function PurchasePage() {
+  return (
+    <section className="purchase-page">
+      <div className="purchase-page-head">
+        <a href="/#pricing">返回价格与下载</a>
+        <h1>购买授权</h1>
+        <p>提交邮箱、机器码和付款记录，核对完成后发送授权码</p>
+      </div>
+      <Purchase />
+    </section>
+  );
+}
+
 function Faq() {
   return (
     <section id="faq" className="section-block faq-section">
@@ -699,28 +1042,6 @@ function Faq() {
             <summary>{question}</summary>
             <p>{answer}</p>
           </details>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Testimonials() {
-  return (
-    <section className="section-block testimonials-section">
-      <SectionHeading
-        kicker="使用理由"
-        text="不同角色、同一个问题：工作越专注，越容易忽略久坐时间"
-        title="为什么需要凯格尔提醒"
-      />
-      <div className="testimonial-grid">
-        {testimonials.map(([title, text], index) => (
-          <article key={title}>
-            <div className="avatar">{String.fromCharCode(65 + index)}</div>
-            <h3>{title}</h3>
-            <span>电脑前的坐班用户</span>
-            <p>{text}</p>
-          </article>
         ))}
       </div>
     </section>
@@ -753,16 +1074,16 @@ function Footer() {
     [
       "产品",
       [
-        ["功能介绍", "#features"],
-        ["价格与授权", "#pricing"],
-        ["下载应用", "#download"],
+        ["功能介绍", "/#features"],
+        ["价格与授权", "/#pricing"],
+        ["下载应用", "/#download"],
       ],
     ],
     [
       "支持",
       [
-        ["常见问题", "#faq"],
-        ["联系购买", qqUrl],
+        ["常见问题", "/#faq"],
+        ["QQ 频道", qqUrl],
       ],
     ],
   ];

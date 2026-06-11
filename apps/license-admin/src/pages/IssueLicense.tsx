@@ -166,7 +166,7 @@ export function IssueLicense(props: {
         <CardHeader className="flex-row items-start justify-between border-b py-4">
           <div>
             <CardTitle>客户授权信息</CardTitle>
-            <CardDescription>按客户、机器码、期限和签名密钥生成一份可发放授权</CardDescription>
+            <CardDescription>按客户邮箱、机器码、期限和签名密钥生成一份可发放授权</CardDescription>
           </div>
           <Badge variant="outline">编号自动生成</Badge>
         </CardHeader>
@@ -177,7 +177,9 @@ export function IssueLicense(props: {
                 <Label htmlFor="license-email">客户邮箱</Label>
                 <Input
                   id="license-email"
-                  placeholder="customer@example.com"
+                  required
+                  type="email"
+                  placeholder="填写付款用户邮箱"
                   value={form.email}
                   onChange={(event) => update("email", event.target.value)}
                 />
@@ -371,7 +373,7 @@ export function IssueLicense(props: {
             </div>
           </CardHeader>
           <CardContent className="p-4 text-sm leading-6 text-muted-foreground">
-            确认邮箱、授权期限、机器码和备注信息后，再将授权码发给用户
+            确认客户邮箱、授权期限、机器码和备注信息后，再将授权码发给用户
           </CardContent>
         </Card>
       </div>

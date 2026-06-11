@@ -50,15 +50,14 @@ func CreateLicense(ctx context.Context, paths config.Paths, req dto.LicenseReque
 
 	now := utils.NowUnix()
 	email := strings.TrimSpace(req.Email)
-	var payloadEmail *string
-	if email != "" {
-		payloadEmail = &email
+	if email == "" {
+		return nil, fmt.Errorf("请输入客户邮箱")
 	}
 	payload := dto.LicensePayload{
 		Product:     common.ProductID,
 		KeyID:       keyID,
 		LicenseID:   licenseID,
-		Email:       payloadEmail,
+		Email:       &email,
 		Plan:        plan,
 		IssuedAt:    now,
 		ExpiresAt:   expiresAt,
