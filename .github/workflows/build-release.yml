@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build ${{ matrix.name }}
@@ -45,6 +49,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Resolve release context
+        id: release-context
+        shell: bash
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          VERSION="${TAG_NAME#v}"
+          : "${VERSION:?Missing release version}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -59,10 +73,10 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Check version consistency
-        run: node scripts/version.mjs check ${{ github.ref_name }}
+        run: node scripts/version.mjs check ${{ steps.release-context.outputs.tag_name }}
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.95.0
 
       - name: Install Rust target
         if: matrix.rust_target != ''
@@ -73,6 +87,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
           shared-key: release-${{ matrix.name }}
+          cache-on-failure: true
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-latest'
@@ -85,7 +100,7 @@ jobs:
             patchelf
 
       - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Prepare environment config
         run: cp .env.example .env
@@ -116,7 +131,7 @@ jobs:
       - name: Upload temporary artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: kegel-reminder-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}
+          name: kegel-reminder-${{ steps.release-context.outputs.tag_name }}-${{ matrix.os }}-${{ matrix.arch }}
           path: ${{ steps.artifact-paths.outputs.paths }}
           if-no-files-found: error
           retention-days: 1
