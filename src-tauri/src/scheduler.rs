@@ -2,6 +2,7 @@ use crate::config::ConfigStore;
 use crate::license::LicenseStore;
 use crate::overlay::OverlayManager;
 use crate::process;
+use crate::stats::StatsStore;
 use parking_lot::Mutex;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -73,6 +74,7 @@ pub fn spawn(
     app: AppHandle,
     cfg_store: ConfigStore,
     license_store: LicenseStore,
+    stats_store: StatsStore,
     overlay: OverlayManager,
 ) -> SchedulerHandle {
     let (tx, mut rx) = mpsc::unbounded_channel::<Cmd>();
@@ -147,7 +149,16 @@ pub fn spawn(
                     continue;
                 }
                 Some(Cmd::TriggerNow) => {
-                    fire(&app, &cfg_store, &overlay, &state, true).await;
+                    fire(
+                        &app,
+                        &cfg_store,
+                        &license_store,
+                        &stats_store,
+                        &overlay,
+                        &state,
+                        true,
+                    )
+                    .await;
                 }
                 None => {
                     if cfg.paused || !license_store.is_entitled() {
@@ -156,7 +167,16 @@ pub fn spawn(
                     let now = Instant::now();
                     let ready = state.lock().next_fire_at <= now;
                     if ready {
-                        fire(&app, &cfg_store, &overlay, &state, false).await;
+                        fire(
+                            &app,
+                            &cfg_store,
+                            &license_store,
+                            &stats_store,
+                            &overlay,
+                            &state,
+                            false,
+                        )
+                        .await;
                     }
                 }
             }
@@ -170,6 +190,8 @@ pub fn spawn(
 async fn fire(
     app: &AppHandle,
     cfg_store: &ConfigStore,
+    license_store: &LicenseStore,
+    stats_store: &StatsStore,
     overlay: &OverlayManager,
     state: &Arc<Mutex<State>>,
     forced: bool,
@@ -190,7 +212,15 @@ async fn fire(
         return;
     }
 
-    if let Err(e) = overlay.show(app, &cfg, false).await {
+    if let Err(e) = overlay
+        .show(
+            app,
+            &cfg,
+            false,
+            Some((license_store.clone(), stats_store.clone())),
+        )
+        .await
+    {
         log::warn!("打开覆盖窗口失败：{e:#}");
     }
     // 下次时间从覆盖结束后开始算

@@ -73,27 +73,6 @@ jobs:
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "build_head_sha=$BUILD_HEAD_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure release tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ steps.context.outputs.tag_name }}
-          BUILD_HEAD_SHA: ${{ steps.context.outputs.build_head_sha }}
-        run: |
-          : "${TAG_NAME:?Missing release tag}"
-          : "${BUILD_HEAD_SHA:?Missing build head sha}"
-          EXISTING_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG_NAME" --jq .object.sha 2>/dev/null || true)"
-          if [ -n "$EXISTING_SHA" ]; then
-            if [ "$EXISTING_SHA" != "$BUILD_HEAD_SHA" ]; then
-              echo "Tag $TAG_NAME already points to $EXISTING_SHA, expected $BUILD_HEAD_SHA"
-              exit 1
-            fi
-            echo "Tag $TAG_NAME already exists"
-          else
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref="refs/tags/$TAG_NAME" \
-              -f sha="$BUILD_HEAD_SHA" >/dev/null
-          fi
-
       - name: Checkout
         uses: actions/checkout@v6
 

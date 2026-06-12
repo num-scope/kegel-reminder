@@ -82,7 +82,7 @@ async fn preview_overlay(
 ) -> Result<(), String> {
     state
         .overlay
-        .show(&app, &config, true)
+        .show(&app, &config, true, None)
         .await
         .map_err(|e| e.to_string())
 }
@@ -292,6 +292,7 @@ pub fn run() {
                 handle.clone(),
                 cfg_store.clone(),
                 license_store.clone(),
+                stats_store.clone(),
                 overlay.clone(),
             );
 

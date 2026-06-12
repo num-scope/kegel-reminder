@@ -13,8 +13,6 @@ import { HOLD_WARN_SECS } from "@/lib/types";
 import { CountdownDisplay } from "@/components/countdown-display";
 import { getMessageSizeClass } from "@/lib/appearance";
 
-const SHORTCUT_BLOCK = new Set(["Escape", "F4", "F11", "Tab", "Meta", "OS", "ContextMenu"]);
-
 /** 全屏提醒覆盖层，负责展示文案、背景和倒计时，并在结束后通知后端关闭窗口 */
 export default function Overlay() {
   const [data, setData] = useState<OverlayPayload | null>(null);
@@ -111,7 +109,8 @@ export default function Overlay() {
   }, [backgroundReady, data]);
 
   useEffect(() => {
-    if (data?.preview) {
+    if (!data) return;
+    if (data.preview) {
       const close = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -138,26 +137,65 @@ export default function Overlay() {
       };
     }
 
-    // 尽量拦截常见退出、切换和右键入口，让提醒期间更难被绕过
-    const block = (e: KeyboardEvent) => {
-      if (
-        SHORTCUT_BLOCK.has(e.key) ||
-        e.altKey ||
-        e.metaKey ||
-        (e.ctrlKey && (e.key === "w" || e.key === "W" || e.key === "q" || e.key === "Q"))
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+    const focusOverlay = () => {
+      previewRootRef.current?.focus({ preventScroll: true });
+      void getCurrentWindow().setFocus();
     };
-    const blockCtx = (e: Event) => e.preventDefault();
-    window.addEventListener("keydown", block, true);
-    window.addEventListener("contextmenu", blockCtx, true);
+    const block = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if ("stopImmediatePropagation" in e) e.stopImmediatePropagation();
+      focusOverlay();
+    };
+    const blockKey = (e: KeyboardEvent) => block(e);
+    const blockedEvents = [
+      "mousedown",
+      "mouseup",
+      "click",
+      "dblclick",
+      "contextmenu",
+      "wheel",
+      "touchstart",
+      "touchmove",
+      "touchend",
+      "dragstart",
+      "selectstart",
+      "pointerdown",
+      "pointerup",
+    ] as const;
+
+    document.body.style.cursor = "none";
+    focusOverlay();
+    const focusTimer = window.setInterval(focusOverlay, 120);
+    window.addEventListener("blur", focusOverlay, true);
+    window.addEventListener("focus", focusOverlay, true);
+    window.addEventListener("keydown", blockKey, true);
+    window.addEventListener("keyup", blockKey, true);
+    window.addEventListener("keypress", blockKey, true);
+    document.addEventListener("keydown", blockKey, true);
+    document.addEventListener("keyup", blockKey, true);
+    document.addEventListener("keypress", blockKey, true);
+    blockedEvents.forEach((event) => {
+      window.addEventListener(event, block, true);
+      document.addEventListener(event, block, true);
+    });
     return () => {
-      window.removeEventListener("keydown", block, true);
-      window.removeEventListener("contextmenu", blockCtx, true);
+      document.body.style.cursor = "";
+      window.clearInterval(focusTimer);
+      window.removeEventListener("blur", focusOverlay, true);
+      window.removeEventListener("focus", focusOverlay, true);
+      window.removeEventListener("keydown", blockKey, true);
+      window.removeEventListener("keyup", blockKey, true);
+      window.removeEventListener("keypress", blockKey, true);
+      document.removeEventListener("keydown", blockKey, true);
+      document.removeEventListener("keyup", blockKey, true);
+      document.removeEventListener("keypress", blockKey, true);
+      blockedEvents.forEach((event) => {
+        window.removeEventListener(event, block, true);
+        document.removeEventListener(event, block, true);
+      });
     };
-  }, [closePreview, data?.preview]);
+  }, [closePreview, data]);
 
   if (!data) {
     return <div className="h-full w-full bg-black" />;
@@ -178,9 +216,12 @@ export default function Overlay() {
   return (
     <div
       ref={previewRootRef}
-      className="grid h-full w-full grid-rows-[1fr_auto_1fr] px-12 py-12 [container-type:inline-size]"
+      className={cn(
+        "grid h-full w-full grid-rows-[1fr_auto_1fr] px-12 py-12 [container-type:inline-size]",
+        !data.preview && "cursor-none select-none",
+      )}
       style={bgStyle as CSSProperties}
-      tabIndex={data.preview ? 0 : -1}
+      tabIndex={0}
     >
       <div
         className={cn(

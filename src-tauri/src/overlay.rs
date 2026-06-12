@@ -1,9 +1,9 @@
-use crate::{config::AppConfig, platform};
+use crate::{config::AppConfig, license::LicenseStore, platform, stats::StatsStore};
 use anyhow::Result;
 use parking_lot::Mutex;
 use serde::Serialize;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -65,8 +65,24 @@ impl OverlayManager {
         }
     }
 
+    /// 强制所有覆盖窗口保持全屏、顶层和焦点，避免 Windows 等平台被快捷键切出
+    pub fn enforce_focus(&self, app: &AppHandle) {
+        let labels = self.inner.lock().labels.clone();
+        for label in labels {
+            if let Some(w) = app.get_webview_window(&label) {
+                pin_overlay_window(&w, false);
+            }
+        }
+    }
+
     /// 在所有显示器上打开全屏覆盖窗口，并广播提醒 payload
-    pub async fn show(&self, app: &AppHandle, cfg: &AppConfig, preview: bool) -> Result<()> {
+    pub async fn show(
+        &self,
+        app: &AppHandle,
+        cfg: &AppConfig,
+        preview: bool,
+        completion_stats: Option<(LicenseStore, StatsStore)>,
+    ) -> Result<()> {
         if self.is_active() {
             return Ok(());
         }
@@ -138,13 +154,28 @@ impl OverlayManager {
         });
 
         if !preview {
-            // 计时结束后兜底关闭：前端正常时会在倒计时归零时主动 overlay_finished
-            // 这里多给 2s 容错，防止前端异常导致窗口无法关闭
+            let app_focus = app.clone();
+            let focus_manager = self.clone();
+            tauri::async_runtime::spawn(async move {
+                while focus_manager.is_active() {
+                    focus_manager.enforce_focus(&app_focus);
+                    tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+                }
+            });
+
+            // Windows WebView 定时器偶尔会慢于后端兜底，兜底路径也要记录完成统计
             let app3 = app.clone();
             let me = self.clone();
             let hold = cfg.hold_secs as u64;
             tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_secs(hold + 2)).await;
+                tokio::time::sleep(std::time::Duration::from_secs(hold + 5)).await;
+                if let Some((license, stats_store)) = completion_stats {
+                    if license.is_entitled() {
+                        if let Ok(stats) = stats_store.record_completed() {
+                            let _ = app3.emit("stats:changed", stats);
+                        }
+                    }
+                }
                 me.close_all(&app3);
             });
         }
@@ -165,6 +196,9 @@ impl OverlayManager {
         platform::end_overlay_mode(app);
         for label in labels {
             if let Some(w) = app.get_webview_window(&label) {
+                let _ = w.set_cursor_grab(false);
+                let _ = w.set_cursor_visible(true);
+                let _ = w.set_always_on_top(false);
                 // 用 destroy 而不是 close，绕过我们注册的 CloseRequested 拦截
                 let _ = w.destroy();
             }
@@ -197,14 +231,41 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
     }
 
     let window = builder.build()?;
-    let _ = window.set_fullscreen(true);
+    pin_overlay_window(&window, monitor.is_none());
 
-    // 用户尝试通过系统快捷键关闭时拦截；destroy() 不走此路径
-    window.on_window_event(|event| {
-        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+    // 用户尝试通过系统快捷键关闭或切出时拦截；destroy() 不走此路径
+    let app_handle = app.clone();
+    let label_owned = label.to_string();
+    window.on_window_event(move |event| match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
         }
+        tauri::WindowEvent::Focused(false) => {
+            let app_handle = app_handle.clone();
+            let label = label_owned.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                if let Some(w) = app_handle.get_webview_window(&label) {
+                    pin_overlay_window(&w, false);
+                }
+            });
+        }
+        _ => {}
     });
 
     Ok(())
+}
+
+/// 将覆盖窗口固定到最前，并在 macOS 上使用屏保层级覆盖菜单栏
+fn pin_overlay_window(window: &WebviewWindow, macos_allow_native_fullscreen: bool) {
+    let _ = window.show();
+    let _ = window.unminimize();
+    let _ = window.set_always_on_top(true);
+    if !cfg!(target_os = "macos") || macos_allow_native_fullscreen {
+        let _ = window.set_fullscreen(true);
+    }
+    platform::harden_overlay_window(window);
+    let _ = window.set_cursor_visible(false);
+    let _ = window.set_cursor_grab(true);
+    let _ = window.set_focus();
 }
