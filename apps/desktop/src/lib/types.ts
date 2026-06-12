@@ -33,6 +33,8 @@ export interface AppConfig {
   skipProcesses: string[];
   /** 开机自动启动 */
   autostart: boolean;
+  /** 启动后自动检查更新 */
+  autoUpdateEnabled: boolean;
   /** 主窗口隐藏到托盘后隐藏 macOS Dock 图标 */
   hideDockIconOnClose: boolean;
   /** 暂停 */
@@ -104,6 +106,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   customScreensaverImage: "",
   skipProcesses: [],
   autostart: false,
+  autoUpdateEnabled: true,
   hideDockIconOnClose: false,
   paused: false,
   theme: "system",

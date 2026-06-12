@@ -547,6 +547,7 @@ export default function Settings() {
           ...prev,
           theme: n.theme,
           paused: n.paused,
+          autoUpdateEnabled: n.autoUpdateEnabled,
           customScreensaverImage: n.customScreensaverImage,
         }));
       });
@@ -561,6 +562,7 @@ export default function Settings() {
   }, [storeSavedConfig]);
 
   useEffect(() => {
+    if (!loaded || !savedCfgRef.current.autoUpdateEnabled) return undefined;
     const timer = window.setTimeout(() => {
       checkForAppUpdate()
         .then((availableUpdate) => {
@@ -573,7 +575,7 @@ export default function Settings() {
         .catch(() => undefined);
     }, 2500);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [loaded]);
 
   useEffect(() => {
     let t: number | undefined;
@@ -1078,9 +1080,22 @@ export default function Settings() {
                     )}
                     <div className="flex items-center justify-between gap-4 py-2">
                       <div>
+                        <Label htmlFor="auto-update">自动检查更新</Label>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          应用启动后自动检查新版本，关闭后仍可手动检查
+                        </p>
+                      </div>
+                      <Switch
+                        id="auto-update"
+                        checked={cfg.autoUpdateEnabled}
+                        onCheckedChange={(v) => update("autoUpdateEnabled", v)}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 py-2">
+                      <div>
                         <Label>应用更新</Label>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          启动后会自动检查，也可以随时手动检查新版本
+                          手动检查不受自动检查开关影响，发现新版本后可立即更新
                         </p>
                         {updateMessage && (
                           <p className="mt-2 text-sm text-muted-foreground">{updateMessage}</p>

@@ -17,12 +17,23 @@ export type UpdateProgress =
 
 let pendingUpdate: Update | null = null;
 
+function isUpdateChannelUnavailable(err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  return /\b404\b|not found|object not found|status.*404/i.test(message);
+}
+
 /** 检查远程更新清单，发现新版本时缓存 Update 资源供后续安装 */
 export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
   pendingUpdate?.close().catch(() => undefined);
   pendingUpdate = null;
 
-  const update = await check({ timeout: 10000 });
+  let update: Update | null;
+  try {
+    update = await check({ timeout: 10000 });
+  } catch (err) {
+    if (isUpdateChannelUnavailable(err)) return null;
+    throw err;
+  }
   if (!update) return null;
 
   pendingUpdate = update;

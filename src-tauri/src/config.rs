@@ -36,6 +36,7 @@ pub struct AppConfig {
     pub custom_screensaver_image: String,
     pub skip_processes: Vec<String>,
     pub autostart: bool,
+    pub auto_update_enabled: bool,
     pub hide_dock_icon_on_close: bool,
     pub paused: bool,
     /// 主题配色：light | dark | system
@@ -60,6 +61,7 @@ impl Default for AppConfig {
             custom_screensaver_image: String::new(),
             skip_processes: vec![],
             autostart: false,
+            auto_update_enabled: true,
             hide_dock_icon_on_close: false,
             paused: false,
             theme: "system".into(),
