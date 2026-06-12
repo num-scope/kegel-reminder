@@ -105,9 +105,19 @@ jobs:
       - name: Prepare environment config
         run: cp .env.example .env
 
+      - name: Check updater signing key
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          : "${TAURI_SIGNING_PRIVATE_KEY:?Missing TAURI_SIGNING_PRIVATE_KEY secret}"
+
       - name: Build release assets
         id: tauri-build
         uses: tauri-apps/tauri-action@v0
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -119,9 +129,14 @@ jobs:
           ARTIFACT_PATHS: ${{ steps.tauri-build.outputs.artifactPaths }}
         run: |
           node <<'NODE' >> "$GITHUB_OUTPUT"
+          const { existsSync } = require("node:fs");
           const paths = JSON.parse(process.env.ARTIFACT_PATHS || "[]");
           if (paths.length === 0) {
             throw new Error("No Tauri artifacts were found");
+          }
+          for (const path of [...paths]) {
+            const signature = `${path}.sig`;
+            if (existsSync(signature)) paths.push(signature);
           }
           console.log("paths<<EOF");
           console.log(paths.join("\n"));

@@ -2,10 +2,15 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "默认能力：前端只需事件监听与 setFocus，其余窗口操作均由后端完成",
-  "windows": ["main", "overlay-*"],
+  "windows": [
+    "main",
+    "overlay-*"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-set-focus",
-    "dialog:default"
+    "dialog:default",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

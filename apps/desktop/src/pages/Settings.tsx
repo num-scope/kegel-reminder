@@ -33,6 +33,12 @@ import {
   type ThemeMode,
 } from "@/lib/types";
 import { applyTheme } from "@/lib/theme";
+import {
+  checkForAppUpdate,
+  installPendingAppUpdate,
+  type AppUpdateInfo,
+  type UpdateProgress,
+} from "@/lib/updater";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,6 +69,7 @@ import {
   RotateCcw,
   Check,
   Eye,
+  Download,
 } from "lucide-react";
 
 type Section = "reminder" | "appearance" | "whitelist" | "general" | "stats" | "license";
@@ -339,6 +346,12 @@ function buildLastSevenDays(stats: ReminderStats) {
   });
 }
 
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 /** 设置页分区标题，统一标题和描述的视觉间距 */
 function SectionHeader({ title, desc }: { title: string; desc?: string }) {
   return (
@@ -490,6 +503,11 @@ export default function Settings() {
   const [scanOpen, setScanOpen] = useState(false);
   const [procFilter, setProcFilter] = useState("");
   const [isMacos, setIsMacos] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress>({ phase: "idle" });
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState("");
 
   useEffect(() => {
     sectionRef.current = section;
@@ -541,6 +559,21 @@ export default function Settings() {
       unlistenStats?.();
     };
   }, [storeSavedConfig]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      checkForAppUpdate()
+        .then((availableUpdate) => {
+          if (!availableUpdate) return undefined;
+          setUpdateInfo(availableUpdate);
+          setUpdateMessage("");
+          setUpdateDialogOpen(true);
+          return undefined;
+        })
+        .catch(() => undefined);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let t: number | undefined;
@@ -604,6 +637,42 @@ export default function Settings() {
     const fresh = await apiSetConfig({ ...savedCfgRef.current, theme });
     storeSavedConfig(fresh);
     setCfg((prev) => ({ ...prev, theme: fresh.theme }));
+  };
+
+  const checkUpdate = async (manual = true) => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    setUpdateMessage("");
+    setUpdateProgress({ phase: "checking" });
+    try {
+      const availableUpdate = await checkForAppUpdate();
+      setUpdateInfo(availableUpdate);
+      setUpdateProgress({ phase: "idle" });
+      if (availableUpdate) {
+        setUpdateDialogOpen(true);
+      } else if (manual) {
+        setUpdateMessage("当前已是最新版本");
+      }
+    } catch (err) {
+      setUpdateProgress({ phase: "idle" });
+      if (manual) {
+        setUpdateMessage(err instanceof Error ? err.message : "检查更新失败");
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const installUpdate = async () => {
+    setUpdateMessage("");
+    try {
+      await installPendingAppUpdate(setUpdateProgress);
+    } catch (err) {
+      setUpdateProgress({
+        phase: "error",
+        message: err instanceof Error ? err.message : "更新安装失败",
+      });
+    }
   };
 
   const intervalMin = Math.round(cfg.intervalSecs / 60);
@@ -878,6 +947,18 @@ export default function Settings() {
       : bgUri
         ? `url(${bgUri}) center/cover no-repeat`
         : "#000";
+  const updateProgressText = (() => {
+    if (updateProgress.phase === "checking") return "正在检查更新";
+    if (updateProgress.phase === "downloading") {
+      const downloaded = formatBytes(updateProgress.downloaded);
+      return updateProgress.total
+        ? `正在下载 ${downloaded} / ${formatBytes(updateProgress.total)}`
+        : `正在下载 ${downloaded}`;
+    }
+    if (updateProgress.phase === "installing") return "正在安装更新，稍后会自动重启";
+    if (updateProgress.phase === "error") return updateProgress.message;
+    return "";
+  })();
   if (!loaded) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -995,6 +1076,25 @@ export default function Settings() {
                         />
                       </div>
                     )}
+                    <div className="flex items-center justify-between gap-4 py-2">
+                      <div>
+                        <Label>应用更新</Label>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          启动后会自动检查，也可以随时手动检查新版本
+                        </p>
+                        {updateMessage && (
+                          <p className="mt-2 text-sm text-muted-foreground">{updateMessage}</p>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={checkingUpdate}
+                        onClick={() => void checkUpdate(true)}
+                      >
+                        {checkingUpdate ? "检查中" : "检查更新"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1678,6 +1778,66 @@ export default function Settings() {
           </footer>
         )}
       </main>
+      <Dialog open={updateDialogOpen} onOpenChange={setUpdateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>发现新版本</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <div className="flex items-center justify-between gap-4 text-sm">
+                <span className="text-muted-foreground">当前版本</span>
+                <span className="font-medium">{updateInfo?.currentVersion || "—"}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-4 text-sm">
+                <span className="text-muted-foreground">最新版本</span>
+                <span className="font-medium text-primary">{updateInfo?.version || "—"}</span>
+              </div>
+            </div>
+            {updateInfo?.notes && (
+              <div className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg border p-3 text-sm text-muted-foreground">
+                {updateInfo.notes}
+              </div>
+            )}
+            {updateProgressText && (
+              <p
+                className={cn(
+                  "text-sm text-muted-foreground",
+                  updateProgress.phase === "error" && "text-destructive",
+                )}
+              >
+                {updateProgressText}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  updateProgress.phase === "downloading" || updateProgress.phase === "installing"
+                }
+                onClick={() => setUpdateDialogOpen(false)}
+              >
+                稍后更新
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  !updateInfo ||
+                  updateProgress.phase === "downloading" ||
+                  updateProgress.phase === "installing"
+                }
+                onClick={() => void installUpdate()}
+              >
+                <Download className="h-4 w-4" />
+                {updateProgress.phase === "downloading" || updateProgress.phase === "installing"
+                  ? "更新中"
+                  : "立即更新"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

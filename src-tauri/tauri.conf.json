@@ -43,7 +43,18 @@
     ],
     "category": "Utility",
     "shortDescription": "桌面提肛提醒",
-    "longDescription": "定时全屏覆盖提醒、跨平台、可自定义提示与背景"
+    "longDescription": "定时全屏覆盖提醒、跨平台、可自定义提示与背景",
+    "createUpdaterArtifacts": true
   },
-  "plugins": {}
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://kegel-reminder-downloads.wu-clan.cc/latest-update.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI2OTk3MDlBN0MwMEIwQTIKUldTaXNBQjhtbkNaSmpmOFlsMzRzV3NHUEZ0eFlmVEVUOExFQXUzOWdmUTRteCsycVppTkVEdWQK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }
