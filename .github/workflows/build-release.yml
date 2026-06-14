@@ -25,6 +25,7 @@ jobs:
             os: linux
             arch: x64
             args: ""
+            cargo_target: x86_64-unknown-linux-gnu
             rust_target: ""
             signing_identity: ""
           - name: windows-x64
@@ -32,6 +33,7 @@ jobs:
             os: windows
             arch: x64
             args: "--bundles nsis"
+            cargo_target: x86_64-pc-windows-msvc
             rust_target: ""
             signing_identity: ""
           - name: macos-intel
@@ -39,6 +41,7 @@ jobs:
             os: macos
             arch: x64
             args: --target x86_64-apple-darwin
+            cargo_target: x86_64-apple-darwin
             rust_target: x86_64-apple-darwin
             signing_identity: "-"
           - name: macos-apple-silicon
@@ -46,6 +49,7 @@ jobs:
             os: macos
             arch: arm64
             args: --target aarch64-apple-darwin
+            cargo_target: aarch64-apple-darwin
             rust_target: aarch64-apple-darwin
             signing_identity: "-"
 
@@ -86,11 +90,32 @@ jobs:
         if: matrix.rust_target != ''
         run: rustup target add ${{ matrix.rust_target }}
 
+      - name: Compute Rust dependency hash
+        id: rust-deps
+        shell: bash
+        run: |
+          node <<'NODE'
+          const { createHash } = require("node:crypto");
+          const { readFileSync, appendFileSync } = require("node:fs");
+
+          const files = ["src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
+          const hash = createHash("sha256");
+          for (const file of files) {
+            const content = readFileSync(file, "utf8").replace(/^version = .+$/gm, "");
+            hash.update(file);
+            hash.update("\n");
+            hash.update(content);
+            hash.update("\n");
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash.digest("hex").slice(0, 20)}\n`);
+          NODE
+
       - name: Cache Rust dependencies
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
-          shared-key: release-${{ matrix.name }}
+          shared-key: release-${{ matrix.cargo_target }}-${{ steps.rust-deps.outputs.hash }}
+          add-rust-environment-hash-key: false
           cache-on-failure: true
 
       - name: Install Linux dependencies
