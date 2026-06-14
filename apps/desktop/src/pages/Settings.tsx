@@ -36,6 +36,7 @@ import { applyTheme } from "@/lib/theme";
 import {
   checkForAppUpdate,
   installPendingAppUpdate,
+  restartAppForUpdate,
   type AppUpdateInfo,
   type UpdateProgress,
 } from "@/lib/updater";
@@ -677,6 +678,17 @@ export default function Settings() {
     }
   };
 
+  const restartForUpdate = async () => {
+    try {
+      await restartAppForUpdate();
+    } catch (err) {
+      setUpdateProgress({
+        phase: "error",
+        message: err instanceof Error ? err.message : "重启应用失败",
+      });
+    }
+  };
+
   const intervalMin = Math.round(cfg.intervalSecs / 60);
   const intervalErr = intervalMin < INTERVAL_MIN_MIN || intervalMin > INTERVAL_MAX_MIN;
   const holdErr = cfg.holdSecs < HOLD_MIN_SECS || cfg.holdSecs > HOLD_MAX_SECS;
@@ -957,10 +969,14 @@ export default function Settings() {
         ? `正在下载 ${downloaded} / ${formatBytes(updateProgress.total)}`
         : `正在下载 ${downloaded}`;
     }
-    if (updateProgress.phase === "installing") return "正在安装更新，稍后会自动重启";
+    if (updateProgress.phase === "installing") return "正在安装更新";
+    if (updateProgress.phase === "ready") return "更新已安装，重启应用后生效";
     if (updateProgress.phase === "error") return updateProgress.message;
     return "";
   })();
+  const updateBusy =
+    updateProgress.phase === "downloading" || updateProgress.phase === "installing";
+  const updateReady = updateProgress.phase === "ready";
   if (!loaded) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -1793,10 +1809,23 @@ export default function Settings() {
           </footer>
         )}
       </main>
-      <Dialog open={updateDialogOpen} onOpenChange={setUpdateDialogOpen}>
-        <DialogContent>
+      <Dialog
+        open={updateDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && updateBusy) return;
+          setUpdateDialogOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          onInteractOutside={(event) => {
+            if (updateBusy) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (updateBusy) event.preventDefault();
+          }}
+        >
           <DialogHeader>
-            <DialogTitle>发现新版本</DialogTitle>
+            <DialogTitle>{updateReady ? "更新已安装" : "发现新版本"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-lg border bg-muted/20 p-4">
@@ -1828,27 +1857,26 @@ export default function Settings() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={
-                  updateProgress.phase === "downloading" || updateProgress.phase === "installing"
-                }
+                disabled={updateBusy}
                 onClick={() => setUpdateDialogOpen(false)}
               >
-                稍后更新
+                {updateReady ? "稍后重启" : "稍后更新"}
               </Button>
-              <Button
-                type="button"
-                disabled={
-                  !updateInfo ||
-                  updateProgress.phase === "downloading" ||
-                  updateProgress.phase === "installing"
-                }
-                onClick={() => void installUpdate()}
-              >
-                <Download className="h-4 w-4" />
-                {updateProgress.phase === "downloading" || updateProgress.phase === "installing"
-                  ? "更新中"
-                  : "立即更新"}
-              </Button>
+              {updateReady ? (
+                <Button type="button" onClick={() => void restartForUpdate()}>
+                  <RotateCcw className="h-4 w-4" />
+                  立即重启
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  disabled={!updateInfo || updateBusy}
+                  onClick={() => void installUpdate()}
+                >
+                  <Download className="h-4 w-4" />
+                  {updateBusy ? "更新中" : "下载并安装"}
+                </Button>
+              )}
             </div>
           </div>
         </DialogContent>

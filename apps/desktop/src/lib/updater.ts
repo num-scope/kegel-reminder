@@ -13,6 +13,7 @@ export type UpdateProgress =
   | { phase: "checking" }
   | { phase: "downloading"; downloaded: number; total?: number }
   | { phase: "installing" }
+  | { phase: "ready" }
   | { phase: "error"; message: string };
 
 let pendingUpdate: Update | null = null;
@@ -45,18 +46,22 @@ export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
   };
 }
 
-/** 下载并安装已检查到的更新，安装完成后重启应用 */
+/** 下载并安装已检查到的更新，安装完成后等待用户手动重启 */
 export async function installPendingAppUpdate(
   onProgress?: (progress: UpdateProgress) => void,
 ): Promise<void> {
   if (!pendingUpdate) {
     pendingUpdate = await check({ timeout: 10000 });
   }
-  if (!pendingUpdate) return;
+  if (!pendingUpdate) {
+    onProgress?.({ phase: "idle" });
+    return;
+  }
 
+  const update = pendingUpdate;
   let downloaded = 0;
   onProgress?.({ phase: "downloading", downloaded });
-  await pendingUpdate.downloadAndInstall((event: DownloadEvent) => {
+  await update.downloadAndInstall((event: DownloadEvent) => {
     if (event.event === "Started") {
       downloaded = 0;
       onProgress?.({
@@ -71,5 +76,12 @@ export async function installPendingAppUpdate(
       onProgress?.({ phase: "installing" });
     }
   });
+  pendingUpdate = null;
+  update.close().catch(() => undefined);
+  onProgress?.({ phase: "ready" });
+}
+
+/** 重启应用，让已经安装的更新生效 */
+export async function restartAppForUpdate(): Promise<void> {
   await relaunch();
 }

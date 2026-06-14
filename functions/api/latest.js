@@ -1,5 +1,3 @@
-const DEFAULT_MANIFEST_URL = "https://kegel-reminder-downloads.wu-clan.cc/latest.json";
-
 function jsonResponse(body, init = {}) {
   return new Response(JSON.stringify(body, null, 2), {
     ...init,
@@ -31,7 +29,7 @@ export async function onRequest(context) {
       return jsonResponse({ error: "Method not allowed" }, { status: 405 });
     }
 
-    const configuredUrl = context?.env?.RELEASE_MANIFEST_URL || DEFAULT_MANIFEST_URL;
+    const configuredUrl = context?.env?.RELEASE_MANIFEST_URL;
     const manifestUrl = new URL(configuredUrl);
     manifestUrl.searchParams.set("_", String(Date.now()));
 

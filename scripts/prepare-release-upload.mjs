@@ -90,23 +90,18 @@ function updaterArch(arch) {
   throw new Error(`Unsupported updater arch: ${arch}`);
 }
 
-function updaterInstaller(suffix) {
-  switch (suffix) {
-    case ".app.tar.gz":
-      return "app";
-    case ".AppImage":
-      return "appimage";
-    case ".deb":
-      return "deb";
-    case ".rpm":
-      return "rpm";
-    case ".exe":
-      return "nsis";
-    case ".msi":
-      return "msi";
-    default:
-      return null;
-  }
+function updaterTarget(platform, arch) {
+  return `${updaterOs(platform)}-${updaterArch(arch)}`;
+}
+
+function updaterPriority(platform, suffix) {
+  if (platform === "macos" && suffix === ".app.tar.gz") return 1;
+  if (platform === "windows" && suffix === ".exe") return 1;
+  if (platform === "windows" && suffix === ".msi") return 2;
+  if (platform === "linux" && suffix === ".AppImage") return 1;
+  if (platform === "linux" && suffix === ".deb") return 2;
+  if (platform === "linux" && suffix === ".rpm") return 3;
+  return null;
 }
 
 const tag = requiredEnv("TAG_NAME");
@@ -148,23 +143,42 @@ const assets = installFiles
     `${a.platform}-${a.arch}-${a.file}`.localeCompare(`${b.platform}-${b.arch}-${b.file}`),
   );
 
-const platforms = {};
+const updaterCandidates = new Map();
+const unsignedUpdaterFiles = [];
 for (const source of files.filter((path) => hasSuffix(path, updaterSuffixes))) {
-  const signaturePath = `${source}.sig`;
-  if (!existsSync(signaturePath)) continue;
-
   const artifactName = relative(artifactsDir, source).split(/[\\/]/)[0] || "unknown";
   const { platform, arch } = artifactTarget(artifactName, tag);
   const suffix = fileSuffix(source);
-  const installer = updaterInstaller(suffix);
-  if (!installer) continue;
+  const priority = updaterPriority(platform, suffix);
+  if (!priority) continue;
+
+  const signaturePath = `${source}.sig`;
+  if (!existsSync(signaturePath)) {
+    unsignedUpdaterFiles.push(relative(artifactsDir, source));
+    continue;
+  }
+
+  const target = updaterTarget(platform, arch);
+  const current = updaterCandidates.get(target);
+  if (current && current.priority <= priority) continue;
 
   const packageAsset = copied.get(source) || publishPackage(source);
-  const target = `${updaterOs(platform)}-${updaterArch(arch)}-${installer}`;
-  platforms[target] = {
+  updaterCandidates.set(target, {
+    priority,
     signature: readFileSync(signaturePath, "utf8").trim(),
     url: packageAsset.url,
-  };
+  });
+}
+
+const platforms = Object.fromEntries(
+  [...updaterCandidates.entries()].map(([target, { priority: _priority, ...entry }]) => [
+    target,
+    entry,
+  ]),
+);
+
+if (unsignedUpdaterFiles.length > 0) {
+  throw new Error(`Unsigned updater artifacts were found: ${unsignedUpdaterFiles.join(", ")}`);
 }
 
 if (Object.keys(platforms).length === 0) {

@@ -1,6 +1,6 @@
 # Packages
 
-内部服务和可复用模块放在这里
+这里放授权后台服务和后续可复用模块
 
 ## license-admin-server
 
@@ -22,7 +22,7 @@ pnpm admin:server:dev     # 启动服务
 pnpm admin:server:build   # 构建到 dist-license-admin/license-admin-server
 ```
 
-服务默认从根目录 `.env` 读取配置：
+服务从根目录 `.env` 读取配置：
 
 - `LICENSE_ADMIN_API_BIND`
 - `LICENSE_ADMIN_API_PORT`

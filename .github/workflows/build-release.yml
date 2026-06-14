@@ -26,24 +26,28 @@ jobs:
             arch: x64
             args: ""
             rust_target: ""
+            signing_identity: ""
           - name: windows-x64
             platform: windows-latest
             os: windows
             arch: x64
             args: "--bundles nsis"
             rust_target: ""
+            signing_identity: ""
           - name: macos-intel
             platform: macos-15-intel
             os: macos
             arch: x64
-            args: --target x86_64-apple-darwin --no-sign
+            args: --target x86_64-apple-darwin
             rust_target: x86_64-apple-darwin
+            signing_identity: "-"
           - name: macos-apple-silicon
             platform: macos-latest
             os: macos
             arch: arm64
-            args: --target aarch64-apple-darwin --no-sign
+            args: --target aarch64-apple-darwin
             rust_target: aarch64-apple-darwin
+            signing_identity: "-"
 
     steps:
       - name: Checkout
@@ -117,7 +121,7 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.signing_identity }}
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
