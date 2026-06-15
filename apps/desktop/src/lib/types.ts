@@ -35,6 +35,8 @@ export interface AppConfig {
   autostart: boolean;
   /** 启动后自动检查更新 */
   autoUpdateEnabled: boolean;
+  /** 开启后 1 分钟自动进入后台轻量模式 */
+  lightweightModeEnabled: boolean;
   /** 主窗口隐藏到托盘后隐藏 macOS Dock 图标 */
   hideDockIconOnClose: boolean;
   /** 暂停 */
@@ -107,6 +109,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   skipProcesses: [],
   autostart: false,
   autoUpdateEnabled: true,
+  lightweightModeEnabled: false,
   hideDockIconOnClose: false,
   paused: false,
   theme: "system",

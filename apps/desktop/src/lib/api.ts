@@ -6,6 +6,21 @@ export async function getConfig(): Promise<AppConfig> {
   return invoke<AppConfig>("get_config");
 }
 
+export interface AppInfo {
+  name: string;
+  version: string;
+}
+
+/** 读取应用名称、版本和标识，用于关于页 */
+export async function getAppInfo(): Promise<AppInfo> {
+  return invoke<AppInfo>("get_app_info");
+}
+
+/** 使用系统默认浏览器打开应用内允许的外部链接 */
+export async function openExternalUrl(url: string): Promise<void> {
+  await invoke("open_external_url", { url });
+}
+
 export type DesktopPlatform = "macos" | "windows" | "linux" | "unknown";
 
 /** 读取当前运行平台，用于隐藏平台专属设置 */

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } fr
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   getConfig,
+  getAppInfo,
   getPlatform,
+  openExternalUrl,
   setConfig as apiSetConfig,
   setAutostart,
   setPaused,
@@ -20,6 +22,7 @@ import {
   listProcesses,
   loadImageDataUri,
 } from "@/lib/api";
+import type { AppInfo } from "@/lib/api";
 import {
   DEFAULT_CONFIG,
   INTERVAL_MIN_MIN,
@@ -71,9 +74,14 @@ import {
   Check,
   Eye,
   Download,
+  Info,
+  Globe2,
+  MessageCircle,
+  Github,
+  ExternalLink,
 } from "lucide-react";
 
-type Section = "reminder" | "appearance" | "whitelist" | "general" | "stats" | "license";
+type Section = "reminder" | "appearance" | "whitelist" | "general" | "stats" | "about" | "license";
 
 const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
   { id: "stats", label: "统计", icon: BarChart3 },
@@ -82,7 +90,12 @@ const NAV: { id: Section; label: string; icon: typeof Bell }[] = [
   { id: "appearance", label: "外观", icon: Palette },
   { id: "whitelist", label: "白名单", icon: Gamepad2 },
   { id: "license", label: "授权", icon: KeyRound },
+  { id: "about", label: "关于", icon: Info },
 ];
+
+const OFFICIAL_SITE_URL = "https://kegel-reminder.wu-clan.cc";
+const QQ_CHANNEL_URL = "https://pd.qq.com/s/ckdyhy4vy?b=5";
+const GITHUB_HOME_URL = "https://github.com/wu-clan";
 
 const WORK_DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const TIME_HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -363,6 +376,26 @@ function SectionHeader({ title, desc }: { title: string; desc?: string }) {
   );
 }
 
+/** 关于页使用的应用标识，保持和安装包图标一致的 K 形态 */
+function AppLogoMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 1024 1024" fill="none" aria-hidden="true">
+      <path
+        d="M278 146C278 119.49 299.49 98 326 98H384C410.51 98 432 119.49 432 146V878C432 904.51 410.51 926 384 926H326C299.49 926 278 904.51 278 878V146Z"
+        fill="currentColor"
+      />
+      <path
+        d="M408.45 514.71C386.846 497.312 383.438 465.713 400.836 444.11L667.76 112.7C685.157 91.096 716.756 87.688 738.36 105.086L783.55 141.47C805.154 158.868 808.562 190.466 791.164 212.07L524.24 543.48C506.843 565.084 475.244 568.492 453.64 551.094L408.45 514.71Z"
+        fill="currentColor"
+      />
+      <path
+        d="M401.793 585.227C381.694 566.098 380.908 534.295 400.037 514.196L440.033 472.177C459.162 452.078 490.965 451.292 511.064 470.421L814.207 758.773C834.306 777.902 835.092 809.705 815.963 829.804L775.967 871.823C756.838 891.922 725.035 892.708 704.936 873.579L401.793 585.227Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 /** 可清空的数字输入框，失焦时再回填合法范围 */
 function NumberField(props: {
   id: string;
@@ -477,6 +510,7 @@ function TimeSelect(props: { id: string; value: number; onChange: (value: number
 /** 主设置页，聚合提醒、外观、白名单、通用设置和授权管理 */
 export default function Settings() {
   const [cfg, setCfg] = useState<AppConfig>(DEFAULT_CONFIG);
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const savedCfgRef = useRef<AppConfig>(DEFAULT_CONFIG);
   const sectionRef = useRef<Section>("stats");
   const [license, setLicense] = useState<LicenseStatus | null>(null);
@@ -509,6 +543,7 @@ export default function Settings() {
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress>({ phase: "idle" });
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
+  const updateMessageTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     sectionRef.current = section;
@@ -523,16 +558,18 @@ export default function Settings() {
     let unlistenLicense: (() => void) | undefined;
     let unlistenStats: (() => void) | undefined;
     (async () => {
-      const [c, l, s, platform] = await Promise.all([
+      const [c, l, s, info, platform] = await Promise.all([
         getConfig(),
         getLicenseStatus(),
         getStats(),
+        getAppInfo(),
         getPlatform().catch(() => "unknown" as const),
       ]);
       setCfg(c);
       storeSavedConfig(c);
       setLicense(l);
       setStats(s);
+      setAppInfo(info);
       setIsMacos(platform === "macos");
       setSkipText(c.skipProcesses.join("\n"));
       setLoaded(true);
@@ -549,6 +586,7 @@ export default function Settings() {
           theme: n.theme,
           paused: n.paused,
           autoUpdateEnabled: n.autoUpdateEnabled,
+          lightweightModeEnabled: n.lightweightModeEnabled,
           customScreensaverImage: n.customScreensaverImage,
         }));
       });
@@ -599,6 +637,14 @@ export default function Settings() {
   }, [cfg.theme]);
 
   useEffect(() => {
+    return () => {
+      if (updateMessageTimerRef.current) {
+        window.clearTimeout(updateMessageTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (cfg.background.kind === "image" && cfg.background.value) {
       loadImageDataUri(cfg.background.value)
         .then(setBgUri)
@@ -642,6 +688,24 @@ export default function Settings() {
     setCfg((prev) => ({ ...prev, theme: fresh.theme }));
   };
 
+  const changeAutoUpdate = async (autoUpdateEnabled: boolean) => {
+    setCfg((prev) => ({ ...prev, autoUpdateEnabled }));
+    const fresh = await apiSetConfig({ ...savedCfgRef.current, autoUpdateEnabled });
+    storeSavedConfig(fresh);
+    setCfg((prev) => ({ ...prev, autoUpdateEnabled: fresh.autoUpdateEnabled }));
+  };
+
+  const showUpdateMessage = useCallback((message: string) => {
+    if (updateMessageTimerRef.current) {
+      window.clearTimeout(updateMessageTimerRef.current);
+    }
+    setUpdateMessage(message);
+    updateMessageTimerRef.current = window.setTimeout(() => {
+      setUpdateMessage("");
+      updateMessageTimerRef.current = null;
+    }, 3000);
+  }, []);
+
   const checkUpdate = async (manual = true) => {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
@@ -654,12 +718,12 @@ export default function Settings() {
       if (availableUpdate) {
         setUpdateDialogOpen(true);
       } else if (manual) {
-        setUpdateMessage("当前已是最新版本");
+        showUpdateMessage("当前已是最新版本");
       }
     } catch (err) {
       setUpdateProgress({ phase: "idle" });
       if (manual) {
-        setUpdateMessage(err instanceof Error ? err.message : "检查更新失败");
+        showUpdateMessage(err instanceof Error ? err.message : "检查更新失败");
       }
     } finally {
       setCheckingUpdate(false);
@@ -698,7 +762,7 @@ export default function Settings() {
   const inWorkingReminderWindow = isInWorkingReminderWindow(cfg, workDays);
   const hasError = intervalErr || holdErr || workingHoursTimeErr || workingHoursDaysErr;
   const isEntitled = license?.state === "trial" || license?.state === "licensed";
-  const showSaveFooter = section !== "stats" && section !== "license";
+  const showSaveFooter = section !== "stats" && section !== "about" && section !== "license";
   const licenseStateText =
     license?.state === "licensed"
       ? "已授权"
@@ -1047,7 +1111,7 @@ export default function Settings() {
           <div className="w-full px-8 py-8">
             {section === "general" && (
               <div className="space-y-6">
-                <SectionHeader title="通用" desc="启动与配色" />
+                <SectionHeader title="通用" desc="应用偏好" />
                 <div className="space-y-5 px-1">
                   <div className="max-w-sm space-y-2">
                     <Label htmlFor="theme">主题配色</Label>
@@ -1070,7 +1134,7 @@ export default function Settings() {
                       <div>
                         <Label htmlFor="autostart">开机自动启动</Label>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          登录系统后静默启动并缩到托盘后台运行
+                          登录系统后自动开启提醒，无需手动启动应用
                         </p>
                       </div>
                       <Switch
@@ -1082,9 +1146,9 @@ export default function Settings() {
                     {isMacos && (
                       <div className="flex items-center justify-between gap-4 py-2">
                         <div>
-                          <Label htmlFor="hide-dock-icon">关闭窗口后隐藏 Dock 图标</Label>
+                          <Label htmlFor="hide-dock-icon">关闭窗口后不显示 Dock 图标</Label>
                           <p className="mt-1 text-sm text-muted-foreground">
-                            主窗口隐藏到托盘后，Dock 栏不再显示应用图标
+                            关闭窗口后保持后台提醒，让桌面更清爽
                           </p>
                         </div>
                         <Switch
@@ -1096,35 +1160,16 @@ export default function Settings() {
                     )}
                     <div className="flex items-center justify-between gap-4 py-2">
                       <div>
-                        <Label htmlFor="auto-update">自动检查更新</Label>
+                        <Label htmlFor="lightweight-mode">轻量模式</Label>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          应用启动后自动检查新版本，关闭后仍可手动检查
+                          开启后自动保持后台提醒，桌面不再显示应用入口
                         </p>
                       </div>
                       <Switch
-                        id="auto-update"
-                        checked={cfg.autoUpdateEnabled}
-                        onCheckedChange={(v) => update("autoUpdateEnabled", v)}
+                        id="lightweight-mode"
+                        checked={cfg.lightweightModeEnabled}
+                        onCheckedChange={(v) => update("lightweightModeEnabled", v)}
                       />
-                    </div>
-                    <div className="flex items-center justify-between gap-4 py-2">
-                      <div>
-                        <Label>应用更新</Label>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          手动检查不受自动检查开关影响，发现新版本后可立即更新
-                        </p>
-                        {updateMessage && (
-                          <p className="mt-2 text-sm text-muted-foreground">{updateMessage}</p>
-                        )}
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={checkingUpdate}
-                        onClick={() => void checkUpdate(true)}
-                      >
-                        {checkingUpdate ? "检查中" : "检查更新"}
-                      </Button>
                     </div>
                   </div>
                 </div>
@@ -1520,15 +1565,12 @@ export default function Settings() {
 
             {section === "whitelist" && (
               <div className="space-y-6">
-                <SectionHeader
-                  title="白名单"
-                  desc="前台进程命中任一名称（不区分大小写）时跳过本轮提醒每行一个"
-                />
+                <SectionHeader title="白名单" desc="这些应用运行时，本轮提醒会自动跳过" />
                 <div className="space-y-4 px-1">
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={scan} disabled={scanning}>
                       <Search className="h-4 w-4" />
-                      {scanning ? "扫描中…" : "扫描运行进程"}
+                      {scanning ? "扫描中…" : "选择当前应用"}
                     </Button>
                     {scanOpen && (
                       <Button variant="ghost" onClick={() => setScanOpen(false)}>
@@ -1540,7 +1582,7 @@ export default function Settings() {
                     <div className="rounded-lg border bg-card/80">
                       <div className="border-b p-3">
                         <Input
-                          placeholder="过滤进程名…"
+                          placeholder="搜索应用名称…"
                           value={procFilter}
                           onChange={(e) => setProcFilter(e.target.value)}
                         />
@@ -1572,7 +1614,7 @@ export default function Settings() {
                     </div>
                   )}
                   <div className="space-y-2">
-                    <Label htmlFor="skip">白名单（每行一个）</Label>
+                    <Label htmlFor="skip">白名单应用（每行一个）</Label>
                     <Textarea
                       id="skip"
                       value={skipText}
@@ -1587,13 +1629,13 @@ export default function Settings() {
 
             {section === "stats" && (
               <div className="space-y-6">
-                <SectionHeader title="统计" desc="回顾提醒完成情况，了解自己的久坐中断节奏" />
+                <SectionHeader title="统计" desc="查看提醒完成情况，了解自己的活动节奏" />
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     ["今日完成", todayCompleted, "今天自然结束的提醒"],
                     ["本周完成", weekCompleted, "从本周一开始统计"],
                     ["连续天数", stats.currentStreakDays, "连续有完成记录的天数"],
-                    ["累计完成", stats.totalCompleted, "包含手动触发完成"],
+                    ["累计完成", stats.totalCompleted, "包含所有已完成提醒"],
                   ].map(([label, value, hint]) => (
                     <div key={label} className={PANEL_CLASS}>
                       <div className="text-sm text-muted-foreground">{label}</div>
@@ -1608,7 +1650,7 @@ export default function Settings() {
                     <div>
                       <div className="text-sm font-medium">最近 7 天</div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        每天完成提醒的次数，适合观察自己的久坐中断节奏
+                        每天完成提醒的次数，适合观察自己的活动节奏
                       </p>
                     </div>
                     <Button variant="outline" onClick={clearStats}>
@@ -1641,9 +1683,116 @@ export default function Settings() {
               </div>
             )}
 
+            {section === "about" && (
+              <div className="space-y-6">
+                <SectionHeader title="关于" desc="版本更新与官方支持" />
+
+                <div className={cn(PANEL_CLASS, "space-y-6")}>
+                  <div className="flex items-start gap-5">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border bg-background text-primary">
+                      <AppLogoMark className="h-11 w-11" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h3 className="text-3xl font-semibold tracking-tight">
+                          {appInfo?.name || "提肛了吗"}
+                        </h3>
+                        <span className="rounded-full border bg-muted/30 px-3 py-1 text-xs font-medium text-muted-foreground">
+                          v{appInfo?.version || "—"}
+                        </span>
+                      </div>
+                      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                        专为长期电脑工作者设计的强提醒工具。它会按你设定的节奏全屏提醒，
+                        帮你从久坐、专注过载和长时间盯屏里短暂抽离
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border bg-muted/15">
+                    <div className="flex items-start justify-between gap-4 px-4 py-3">
+                      <div className="min-w-0">
+                        <Label htmlFor="about-auto-update">版本更新</Label>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          应用启动后自动检查新版本
+                        </p>
+                      </div>
+                      <Switch
+                        id="about-auto-update"
+                        checked={cfg.autoUpdateEnabled}
+                        onCheckedChange={(v) => void changeAutoUpdate(v)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pl-4">
+                    <div className="min-h-5 text-sm text-muted-foreground">
+                      {updateMessage && (
+                        <span className="inline-flex items-center gap-2">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          {updateMessage}
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      disabled={checkingUpdate}
+                      onClick={() => void checkUpdate(true)}
+                    >
+                      <Download className="h-4 w-4" />
+                      {checkingUpdate ? "检查中" : "检查更新"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    {
+                      label: "官方网站",
+                      desc: "获取最新版应用与产品信息",
+                      url: OFFICIAL_SITE_URL,
+                      icon: Globe2,
+                    },
+                    {
+                      label: "QQ 频道",
+                      desc: "购买授权、获取支持和反馈问题",
+                      url: QQ_CHANNEL_URL,
+                      icon: MessageCircle,
+                    },
+                    {
+                      label: "作者主页",
+                      desc: "了解开发者与更多作品",
+                      url: GITHUB_HOME_URL,
+                      icon: Github,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => void openExternalUrl(item.url)}
+                        className="group flex min-h-24 w-full items-center gap-3 rounded-lg border bg-background px-4 py-3 text-left transition-colors hover:bg-accent"
+                      >
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-muted/20 text-muted-foreground group-hover:text-foreground">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium">{item.label}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            {item.desc}
+                          </span>
+                        </span>
+                        <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {section === "license" && (
               <div className="space-y-6">
-                <SectionHeader title="授权" desc="管理试用、机器码和授权码" />
+                <SectionHeader title="授权" desc="查看授权状态，激活或移除授权" />
 
                 <div className="overflow-hidden rounded-xl border bg-card/80">
                   <div className="relative p-6">
@@ -1704,7 +1853,7 @@ export default function Settings() {
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-medium">授权详情</div>
-                        <p className="mt-1 text-xs text-muted-foreground">查看当前设备的授权信息</p>
+                        <p className="mt-1 text-xs text-muted-foreground">当前设备的授权信息</p>
                       </div>
                       <KeyRound className="h-5 w-5 text-muted-foreground" />
                     </div>
@@ -1751,7 +1900,7 @@ export default function Settings() {
                       <div className={SUB_PANEL_CLASS}>
                         <div className="text-xs text-muted-foreground">授权编号</div>
                         <div className="mt-1 break-all font-mono">
-                          {license?.license?.licenseId || "未生成"}
+                          {license?.license?.licenseId || "未激活"}
                         </div>
                       </div>
                       {license?.license && (
@@ -1772,7 +1921,7 @@ export default function Settings() {
                     <div className="mb-4">
                       <Label htmlFor="license-key">授权码</Label>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        粘贴授权码并激活，授权成功后会立即恢复提醒
+                        输入授权码完成激活，激活后提醒功能立即恢复
                       </p>
                     </div>
                     <Textarea

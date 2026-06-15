@@ -2,6 +2,7 @@ use crate::config::ConfigStore;
 use crate::license::LicenseStore;
 use crate::platform;
 use crate::scheduler::SchedulerHandle;
+use crate::AppState;
 use anyhow::Result;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
@@ -88,6 +89,10 @@ pub fn build(
 
 /// 显示主窗口，并在 macOS 上恢复 Dock 图标
 fn show_main(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        state.lightweight.restore(app, &state.cfg);
+        return;
+    }
     platform::set_dock_icon_visible(app, true);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();

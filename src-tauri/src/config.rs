@@ -37,6 +37,7 @@ pub struct AppConfig {
     pub skip_processes: Vec<String>,
     pub autostart: bool,
     pub auto_update_enabled: bool,
+    pub lightweight_mode_enabled: bool,
     pub hide_dock_icon_on_close: bool,
     pub paused: bool,
     /// 主题配色：light | dark | system
@@ -62,6 +63,7 @@ impl Default for AppConfig {
             skip_processes: vec![],
             autostart: false,
             auto_update_enabled: true,
+            lightweight_mode_enabled: false,
             hide_dock_icon_on_close: false,
             paused: false,
             theme: "system".into(),
