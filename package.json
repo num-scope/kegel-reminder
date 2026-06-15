@@ -1,6 +1,6 @@
 {
   "name": "kegel-reminder",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "提肛了吗 - 跨平台桌面提醒",
   "type": "module",
