@@ -1162,7 +1162,7 @@ export default function Settings() {
                       <div>
                         <Label htmlFor="lightweight-mode">轻量模式</Label>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          开启后自动保持后台提醒，桌面不再显示应用入口
+                          开启后，关闭窗口会自动进入轻量模式，保留托盘提醒
                         </p>
                       </div>
                       <Switch

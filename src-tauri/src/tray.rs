@@ -5,7 +5,7 @@ use crate::scheduler::SchedulerHandle;
 use crate::AppState;
 use anyhow::Result;
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager,
 };
@@ -16,21 +16,10 @@ pub fn build(
     license: LicenseStore,
     scheduler: SchedulerHandle,
 ) -> Result<()> {
-    let open = MenuItem::with_id(app, "open", "打开设置", true, None::<&str>)?;
-    let trigger = MenuItem::with_id(app, "trigger", "立即触发一次", true, None::<&str>)?;
-    let toggle = MenuItem::with_id(
-        app,
-        "toggle_pause",
-        if cfg.get().paused { "恢复" } else { "暂停" },
-        true,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-    let sep = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&open, &trigger, &toggle, &sep, &quit])?;
+    let menu = tray_menu(app, &cfg, false)?;
 
     let mut builder = TrayIconBuilder::with_id("main")
-        .tooltip("提肛了吗")
+        .tooltip(tray_tooltip(cfg.get().paused, false))
         .menu(&menu)
         .show_menu_on_left_click(false);
     #[cfg(target_os = "macos")]
@@ -57,15 +46,13 @@ pub fn build(
             let next = !cfg_clone.get().paused;
             let _ = cfg_clone.mutate(|c| c.paused = next);
             sched_clone.reload();
-            if let Some(tray) = app.tray_by_id("main") {
-                let _ = tray.set_tooltip(Some(if next {
-                    "提肛了吗 · 已暂停"
-                } else {
-                    "提肛了吗"
-                }));
-            }
+            let active = app
+                .try_state::<AppState>()
+                .is_some_and(|state| state.lightweight.is_active());
+            sync_lightweight_menu(app, &cfg_clone, active);
             let _ = tauri::Emitter::emit(app, "config:changed", cfg_clone.get());
         }
+        "lightweight_mode" => toggle_lightweight(app),
         "quit" => {
             app.exit(0);
         }
@@ -85,6 +72,76 @@ pub fn build(
 
     builder.build(app)?;
     Ok(())
+}
+
+/// 根据轻量状态切换托盘右键菜单
+pub fn sync_lightweight_menu(app: &AppHandle, cfg: &ConfigStore, active: bool) {
+    let menu = tray_menu(app, cfg, active);
+    let Ok(menu) = menu else {
+        return;
+    };
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_menu(Some(menu));
+        let _ = tray.set_tooltip(Some(tray_tooltip(cfg.get().paused, active)));
+    }
+}
+
+fn tray_menu(app: &AppHandle, cfg: &ConfigStore, active: bool) -> Result<Menu<tauri::Wry>> {
+    let paused = cfg.get().paused;
+    let open = MenuItem::with_id(app, "open", "打开设置", true, None::<&str>)?;
+    let trigger = MenuItem::with_id(app, "trigger", "立即触发一次", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(
+        app,
+        "toggle_pause",
+        if paused { "恢复" } else { "暂停" },
+        true,
+        None::<&str>,
+    )?;
+    let lightweight = CheckMenuItem::with_id(
+        app,
+        "lightweight_mode",
+        "轻量模式",
+        true,
+        active,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+    let sep_actions = PredefinedMenuItem::separator(app)?;
+    let sep_mode = PredefinedMenuItem::separator(app)?;
+    let sep_quit = PredefinedMenuItem::separator(app)?;
+    Ok(Menu::with_items(
+        app,
+        &[
+            &open,
+            &sep_actions,
+            &trigger,
+            &toggle,
+            &sep_mode,
+            &lightweight,
+            &sep_quit,
+            &quit,
+        ],
+    )?)
+}
+
+fn tray_tooltip(paused: bool, lightweight: bool) -> &'static str {
+    if lightweight {
+        "提肛了吗 · 轻量模式"
+    } else if paused {
+        "提肛了吗 · 已暂停"
+    } else {
+        "提肛了吗"
+    }
+}
+
+fn toggle_lightweight(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        if state.lightweight.is_active() {
+            state.lightweight.restore(app, &state.cfg);
+        } else {
+            state.lightweight.enter_now(app, &state.cfg);
+        }
+    }
 }
 
 /// 显示主窗口，并在 macOS 上恢复 Dock 图标

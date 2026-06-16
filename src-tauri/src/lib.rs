@@ -102,7 +102,7 @@ fn set_config(
             .lightweight
             .schedule_if_main_hidden(app.clone(), state.cfg.clone());
     } else {
-        state.lightweight.disable(&app);
+        state.lightweight.disable(&app, &state.cfg);
     }
     if !next.hide_dock_icon_on_close {
         platform::set_dock_icon_visible(&app, true);
@@ -154,6 +154,7 @@ fn set_paused(
     } else {
         state.scheduler.resume();
     }
+    tray::sync_lightweight_menu(&app, &state.cfg, state.lightweight.is_active());
     let _ = app.emit("config:changed", next);
     Ok(())
 }
@@ -424,12 +425,18 @@ pub fn run() {
                 }
             }
 
-            if let RunEvent::ExitRequested { .. } = event {
-                platform::reset_overlay_mode(app);
+            if let RunEvent::ExitRequested { code, api, .. } = &event {
                 if let Some(state) = app.try_state::<AppState>() {
+                    if code.is_none() && state.lightweight.is_active() {
+                        api.prevent_exit();
+                        return;
+                    }
+                    platform::reset_overlay_mode(app);
                     state.overlay.close_all(app);
                     state.scheduler.shutdown();
                     state.lightweight.shutdown(app);
+                } else {
+                    platform::reset_overlay_mode(app);
                 }
             }
         });
