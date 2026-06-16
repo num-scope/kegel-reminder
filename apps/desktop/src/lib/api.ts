@@ -110,6 +110,7 @@ export interface OverlayPayload {
   progressSize: AppConfig["progressSize"];
   textColor: string;
   background: AppConfig["background"];
+  screensaverImageFit: AppConfig["screensaverImageFit"];
   holdSecs: number;
   preview: boolean;
 }

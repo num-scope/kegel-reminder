@@ -34,6 +34,7 @@ pub struct AppConfig {
     pub text_color: String,
     pub background: Background,
     pub custom_screensaver_image: String,
+    pub screensaver_image_fit: String,
     pub skip_processes: Vec<String>,
     pub autostart: bool,
     pub auto_update_enabled: bool,
@@ -60,6 +61,7 @@ impl Default for AppConfig {
             text_color: "#ffffff".into(),
             background: Background::default(),
             custom_screensaver_image: String::new(),
+            screensaver_image_fit: "cover".into(),
             skip_processes: vec![],
             autostart: false,
             auto_update_enabled: true,
@@ -103,6 +105,12 @@ impl AppConfig {
         }
         if !matches!(self.progress_size.as_str(), "small" | "normal" | "large") {
             self.progress_size = "normal".into();
+        }
+        if !matches!(
+            self.screensaver_image_fit.as_str(),
+            "cover" | "contain" | "stretch"
+        ) {
+            self.screensaver_image_fit = "cover".into();
         }
         self.work_start_minute = self.work_start_minute.min(23 * 60 + 59);
         self.work_end_minute = self.work_end_minute.min(23 * 60 + 59);

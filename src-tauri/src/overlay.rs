@@ -14,6 +14,7 @@ pub struct OverlayPayload {
     pub progress_size: String,
     pub text_color: String,
     pub background: crate::config::Background,
+    pub screensaver_image_fit: String,
     pub hold_secs: u32,
     pub preview: bool,
 }
@@ -135,6 +136,7 @@ impl OverlayManager {
             progress_size: cfg.progress_size.clone(),
             text_color: cfg.text_color.clone(),
             background: cfg.background.clone(),
+            screensaver_image_fit: cfg.screensaver_image_fit.clone(),
             hold_secs: cfg.hold_secs,
             preview,
         };

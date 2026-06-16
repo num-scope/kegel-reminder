@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   getCurrentOverlayPayload,
@@ -12,6 +12,7 @@ import { cn, formatDuration } from "@/lib/utils";
 import { HOLD_WARN_SECS } from "@/lib/types";
 import { CountdownDisplay } from "@/components/countdown-display";
 import { getMessageSizeClass } from "@/lib/appearance";
+import { ScreensaverBackground } from "@/components/screensaver-background";
 
 /** 全屏提醒覆盖层，负责展示文案、背景和倒计时，并在结束后通知后端关闭窗口 */
 export default function Overlay() {
@@ -202,37 +203,30 @@ export default function Overlay() {
   }
 
   const warn = data.holdSecs > HOLD_WARN_SECS;
-  const bgStyle =
-    data.background.kind === "color"
-      ? { background: data.background.value }
-      : bgImage
-        ? {
-            backgroundImage: `url(${bgImage})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }
-        : { background: "#000" };
-
   return (
     <div
       ref={previewRootRef}
       className={cn(
-        "grid h-full w-full grid-rows-[1fr_auto_1fr] px-12 py-12 [container-type:inline-size]",
+        "relative grid h-full w-full grid-rows-[1fr_auto_1fr] overflow-hidden bg-black px-12 py-12 [container-type:inline-size]",
         !data.preview && "cursor-none select-none",
       )}
-      style={bgStyle as CSSProperties}
       tabIndex={0}
     >
+      <ScreensaverBackground
+        background={data.background}
+        imageFit={data.screensaverImageFit}
+        imageUri={bgImage}
+      />
       <div
         className={cn(
-          "row-start-2 mx-auto max-w-[90vw] text-center font-black leading-none tracking-wide drop-shadow-lg",
+          "relative z-10 row-start-2 mx-auto max-w-[90vw] text-center font-black leading-none tracking-wide drop-shadow-lg",
           getMessageSizeClass(data.messageSize, "overlay"),
         )}
         style={{ color: data.textColor }}
       >
         {completed ? "已完成一次提醒" : data.message}
       </div>
-      <div className="row-start-3 flex flex-col items-center justify-center gap-4">
+      <div className="relative z-10 row-start-3 flex flex-col items-center justify-center gap-4">
         <CountdownDisplay
           value={completed ? "继续保持" : formatDuration(remain)}
           style={data.countdownStyle}
@@ -248,7 +242,7 @@ export default function Overlay() {
         )}
       </div>
       {data.preview && (
-        <div className="pointer-events-none fixed bottom-8 right-8 rounded-full bg-black/45 px-5 py-2 text-sm font-medium text-white backdrop-blur">
+        <div className="pointer-events-none fixed bottom-8 right-8 z-20 rounded-full bg-black/45 px-5 py-2 text-sm font-medium text-white backdrop-blur">
           按 ESC 退出预览
         </div>
       )}

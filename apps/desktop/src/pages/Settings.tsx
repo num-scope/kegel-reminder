@@ -33,6 +33,7 @@ import {
   type AppConfig,
   type LicenseStatus,
   type ReminderStats,
+  type ScreensaverImageFit,
   type ThemeMode,
 } from "@/lib/types";
 import { applyTheme } from "@/lib/theme";
@@ -59,6 +60,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cn, formatDuration } from "@/lib/utils";
 import { COUNTDOWN_STYLE_OPTIONS } from "@/components/countdown-display";
 import { ReminderStagePreview } from "@/components/reminder-stage-preview";
+import { SCREENSAVER_PRESETS } from "@/components/screensaver-background";
 import { APPEARANCE_SIZE_OPTIONS } from "@/lib/appearance";
 import {
   Bell,
@@ -159,107 +161,22 @@ const REMINDER_TEMPLATES = [
   config: Pick<AppConfig, "message" | "intervalSecs" | "holdSecs">;
 }>;
 
-function svgBackground(svg: string): string {
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center/cover no-repeat`;
-}
+const SCREEN_IMAGE_FIT_OPTIONS = [
+  {
+    value: "cover",
+    label: "填充屏幕",
+  },
+  {
+    value: "contain",
+    label: "完整显示",
+  },
+  {
+    value: "stretch",
+    label: "拉伸铺满",
+  },
+] satisfies Array<{ value: ScreensaverImageFit; label: string }>;
 
-const SCREENSAVER_PRESETS = [
-  {
-    id: "windows-update",
-    textColor: "#ffffff",
-    background: svgBackground(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-        <defs>
-          <radialGradient id="winUpdateBg" cx="68%" cy="32%" r="78%">
-            <stop offset="0" stop-color="#2ba8ff"/>
-            <stop offset=".36" stop-color="#0877ef"/>
-            <stop offset=".72" stop-color="#054fc7"/>
-            <stop offset="1" stop-color="#052f98"/>
-          </radialGradient>
-          <filter id="winBlur"><feGaussianBlur stdDeviation="46"/></filter>
-        </defs>
-        <rect width="1600" height="900" fill="url(#winUpdateBg)"/>
-        <ellipse cx="1178" cy="296" rx="560" ry="312" fill="#83d8ff" opacity=".18" filter="url(#winBlur)"/>
-        <ellipse cx="476" cy="760" rx="450" ry="238" fill="#00146d" opacity=".22" filter="url(#winBlur)"/>
-        <g transform="translate(800 122)" fill="#fff" opacity=".96">
-          <rect x="-39" y="-39" width="34" height="34"/>
-          <rect x="5" y="-39" width="34" height="34"/>
-          <rect x="-39" y="5" width="34" height="34"/>
-          <rect x="5" y="5" width="34" height="34"/>
-        </g>
-        <text x="800" y="214" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="34" font-weight="650" fill="#fff">Windows 正在更新</text>
-        <text x="800" y="262" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="23" fill="#fff" opacity=".86">请保持电脑开启</text>
-        <text x="800" y="816" text-anchor="middle" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" font-size="24" fill="#fff" opacity=".72">你的电脑将重启几次</text>
-      </svg>
-    `),
-  },
-  {
-    id: "macos-update",
-    textColor: "#f7f7f2",
-    background: svgBackground(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-        <defs>
-          <radialGradient id="macUpdateBg" cx="50%" cy="22%" r="72%">
-            <stop offset="0" stop-color="#383a40"/>
-            <stop offset=".55" stop-color="#111216"/>
-            <stop offset="1" stop-color="#050506"/>
-          </radialGradient>
-          <filter id="macGlow"><feGaussianBlur stdDeviation="34"/></filter>
-        </defs>
-        <rect width="1600" height="900" fill="url(#macUpdateBg)"/>
-        <g transform="translate(754 62) scale(4.1)" fill="#f4f4ef" opacity=".94">
-          <path d="M12.152 6.896 C11.204 6.896 9.737 5.818 8.192 5.858 C6.152 5.885 4.282 7.041 3.231 8.872 C1.114 12.547 2.685 17.975 4.75 20.962 C5.763 22.416 6.958 24.052 8.542 24.001 C10.062 23.936 10.632 22.949 12.477 22.949 C14.308 22.949 14.827 23.936 16.437 23.897 C18.074 23.871 19.113 22.417 20.113 20.949 C21.269 19.261 21.749 17.624 21.775 17.534 C21.736 17.521 18.593 16.313 18.555 12.677 C18.529 9.637 21.035 8.183 21.152 8.118 C19.723 6.028 17.529 5.794 16.762 5.742 C14.762 5.586 13.087 6.896 12.152 6.896 Z"/>
-          <path d="M15.53 3.83 C16.373 2.818 16.93 1.403 16.775 0 C15.568 0.052 14.113 0.805 13.334 1.818 C12.554 2.714 11.88 4.156 12.061 5.532 C13.399 5.636 14.686 4.842 15.53 3.83 Z"/>
-        </g>
-        <text x="800" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="600" fill="#f7f7f2">macOS 正在更新</text>
-        <text x="800" y="263" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#f7f7f2" opacity=".7">请保持电脑开启</text>
-        <text x="800" y="816" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#f7f7f2" opacity=".56">你的电脑将重启几次</text>
-      </svg>
-    `),
-  },
-  {
-    id: "linux-update",
-    textColor: "#f1f7e8",
-    background: svgBackground(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
-        <defs>
-          <linearGradient id="linuxBg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#241032"/>
-            <stop offset=".48" stop-color="#4b1f48"/>
-            <stop offset="1" stop-color="#c95f20"/>
-          </linearGradient>
-          <filter id="linuxBlur"><feGaussianBlur stdDeviation="56"/></filter>
-        </defs>
-        <rect width="1600" height="900" fill="url(#linuxBg)"/>
-        <circle cx="1190" cy="240" r="290" fill="#ffb45f" opacity=".17" filter="url(#linuxBlur)"/>
-        <circle cx="358" cy="720" r="320" fill="#14091e" opacity=".32" filter="url(#linuxBlur)"/>
-        <rect x="0" y="0" width="1600" height="42" fill="#1d1424" opacity=".58"/>
-        <g font-family="Ubuntu, Cantarell, Arial, sans-serif" fill="#fff7ef" opacity=".72">
-          <text x="28" y="27" font-size="14">Activities</text>
-          <text x="746" y="27" font-size="14">System Update</text>
-          <text x="1408" y="27" font-size="14">network  audio  power</text>
-        </g>
-        <g transform="translate(800 120) scale(.62)">
-          <ellipse cx="0" cy="18" rx="42" ry="55" fill="#17151b" opacity=".96"/>
-          <circle cx="0" cy="-36" r="34" fill="#17151b" opacity=".98"/>
-          <ellipse cx="-13" cy="-42" rx="7" ry="9" fill="#fff7ef"/>
-          <ellipse cx="13" cy="-42" rx="7" ry="9" fill="#fff7ef"/>
-          <circle cx="-13" cy="-42" r="3" fill="#17151b"/>
-          <circle cx="13" cy="-42" r="3" fill="#17151b"/>
-          <path d="M-12 -28 L0 -18 L12 -28 Z" fill="#f6b24a"/>
-          <ellipse cx="0" cy="28" rx="25" ry="38" fill="#fff7ef" opacity=".92"/>
-          <ellipse cx="-26" cy="72" rx="22" ry="10" fill="#f6b24a" transform="rotate(-9 -26 72)"/>
-          <ellipse cx="26" cy="72" rx="22" ry="10" fill="#f6b24a" transform="rotate(9 26 72)"/>
-        </g>
-        <text x="800" y="216" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="34" font-weight="650" fill="#fff7ef">Linux 正在更新</text>
-        <text x="800" y="263" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="22" fill="#fff7ef" opacity=".78">请保持电脑开启</text>
-        <text x="800" y="816" text-anchor="middle" font-family="Ubuntu, Cantarell, Arial, sans-serif" font-size="22" fill="#fff7ef" opacity=".62">你的电脑将重启几次</text>
-      </svg>
-    `),
-  },
-] satisfies Array<{ id: string; textColor: string; background: string }>;
-
-type ScreensaverDraft = Pick<AppConfig, "textColor" | "background"> & {
+type ScreensaverDraft = Pick<AppConfig, "textColor" | "background" | "screensaverImageFit"> & {
   customImage: string;
 };
 
@@ -529,6 +446,7 @@ export default function Settings() {
     textColor: DEFAULT_CONFIG.textColor,
     background: { ...DEFAULT_CONFIG.background },
     customImage: DEFAULT_CONFIG.customScreensaverImage,
+    screensaverImageFit: DEFAULT_CONFIG.screensaverImageFit,
   });
 
   const [bgUri, setBgUri] = useState("");
@@ -891,6 +809,7 @@ export default function Settings() {
       customImage:
         cfg.customScreensaverImage ||
         (cfg.background.kind === "image" ? cfg.background.value : prev.customImage),
+      screensaverImageFit: cfg.screensaverImageFit,
     }));
   };
 
@@ -905,7 +824,7 @@ export default function Settings() {
     setScreensaverDraft((prev) => ({
       ...prev,
       textColor: preset.textColor,
-      background: { kind: "color", value: preset.background },
+      background: { kind: "preset", value: preset.id },
     }));
   };
 
@@ -933,6 +852,7 @@ export default function Settings() {
       textColor: screensaverDraft.textColor,
       background: { ...screensaverDraft.background },
       customScreensaverImage: screensaverDraft.customImage,
+      screensaverImageFit: screensaverDraft.screensaverImageFit,
     });
     storeSavedConfig(fresh);
     setCfg((prev) => ({
@@ -940,6 +860,7 @@ export default function Settings() {
       textColor: fresh.textColor,
       background: { ...fresh.background },
       customScreensaverImage: fresh.customScreensaverImage,
+      screensaverImageFit: fresh.screensaverImageFit,
     }));
     setScreensaverOpen(false);
   };
@@ -949,6 +870,7 @@ export default function Settings() {
       ...cfg,
       textColor: screensaverDraft.textColor,
       background: { ...screensaverDraft.background },
+      screensaverImageFit: screensaverDraft.screensaverImageFit,
     });
   };
 
@@ -969,6 +891,7 @@ export default function Settings() {
         ...prev,
         background: { kind: "image", value: selected },
         customImage: selected,
+        screensaverImageFit: "cover",
       }));
       const fresh = await apiSetConfig({
         ...savedCfgRef.current,
@@ -1019,12 +942,6 @@ export default function Settings() {
     [procList, procFilter],
   );
 
-  const bgPreview =
-    cfg.background.kind === "color"
-      ? cfg.background.value
-      : bgUri
-        ? `url(${bgUri}) center/cover no-repeat`
-        : "#000";
   const updateProgressText = (() => {
     if (updateProgress.phase === "checking") return "正在检查更新";
     if (updateProgress.phase === "downloading") {
@@ -1421,8 +1338,9 @@ export default function Settings() {
                         </Button>
                       </div>
                       <ReminderStagePreview
-                        backgroundStyle={{ background: bgPreview }}
+                        background={cfg.background}
                         config={cfg}
+                        imageUri={bgUri}
                         warn={cfg.holdSecs > HOLD_WARN_SECS}
                       />
                     </div>
@@ -1460,6 +1378,34 @@ export default function Settings() {
 
                           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
                             <section className="space-y-3">
+                              <h3 className="text-sm font-medium">显示方式</h3>
+                              <Select
+                                value={screensaverDraft.screensaverImageFit}
+                                onValueChange={(value) =>
+                                  setScreensaverDraft((prev) => ({
+                                    ...prev,
+                                    screensaverImageFit: value as ScreensaverImageFit,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="h-9 rounded-md bg-background">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {SCREEN_IMAGE_FIT_OPTIONS.map((item) => (
+                                    <SelectItem
+                                      key={item.value}
+                                      value={item.value}
+                                      className="rounded-md py-1.5"
+                                    >
+                                      {item.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </section>
+
+                            <section className="space-y-3">
                               <h3 className="text-sm font-medium">自定义</h3>
                               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 <button
@@ -1475,17 +1421,21 @@ export default function Settings() {
                                         </span>
                                       )}
                                       <ReminderStagePreview
-                                        backgroundStyle={{
-                                          backgroundImage: `url(${screensaverDraftBgUri})`,
-                                          backgroundPosition: "center",
-                                          backgroundSize: "cover",
+                                        background={{
+                                          kind: "image",
+                                          value: screensaverDraft.customImage,
                                         }}
                                         className={cn(
                                           "rounded-md transition-colors hover:border-primary",
                                           screensaverDraft.background.kind === "image" &&
                                             "border-primary",
                                         )}
-                                        config={{ ...cfg, textColor: screensaverDraft.textColor }}
+                                        config={{
+                                          ...cfg,
+                                          screensaverImageFit: screensaverDraft.screensaverImageFit,
+                                          textColor: screensaverDraft.textColor,
+                                        }}
+                                        imageUri={screensaverDraftBgUri}
                                         textColor={screensaverDraft.textColor}
                                         warn={cfg.holdSecs > HOLD_WARN_SECS}
                                       />
@@ -1515,9 +1465,8 @@ export default function Settings() {
                               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
                                 {SCREENSAVER_PRESETS.map((item) => {
                                   const selected =
-                                    screensaverDraft.background.kind === "color" &&
-                                    screensaverDraft.background.value.toLowerCase() ===
-                                      item.background.toLowerCase();
+                                    screensaverDraft.background.kind === "preset" &&
+                                    screensaverDraft.background.value === item.id;
 
                                   return (
                                     <button
@@ -1532,7 +1481,7 @@ export default function Settings() {
                                         </span>
                                       )}
                                       <ReminderStagePreview
-                                        backgroundStyle={{ background: item.background }}
+                                        background={{ kind: "preset", value: item.id }}
                                         className={cn(
                                           "rounded-md transition-colors group-hover:border-primary",
                                           selected && "border-primary",

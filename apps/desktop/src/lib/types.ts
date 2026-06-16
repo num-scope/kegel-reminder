@@ -1,14 +1,15 @@
-export type BackgroundKind = "color" | "image";
+export type BackgroundKind = "color" | "image" | "preset";
 
 export interface Background {
   kind: BackgroundKind;
-  /** color: #RRGGBB / rgba(...) ; image: 本地图片地址 */
+  /** color: CSS 背景 ; image: 本地图片地址 ; preset: 内置屏保 ID */
   value: string;
 }
 
 export type ThemeMode = "light" | "dark" | "system";
 export type CountdownStyle = "classic" | "flip" | "windows" | "macos" | "ring";
 export type AppearanceSize = "small" | "normal" | "large";
+export type ScreensaverImageFit = "cover" | "contain" | "stretch";
 
 export interface AppConfig {
   /** 两次提醒之间的间隔（秒） */
@@ -29,6 +30,8 @@ export interface AppConfig {
   background: Background;
   /** 屏保弹窗最近选择过的自定义图片 */
   customScreensaverImage: string;
+  /** 自定义屏保图片显示方式 */
+  screensaverImageFit: ScreensaverImageFit;
   /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
   skipProcesses: string[];
   /** 开机自动启动 */
@@ -106,6 +109,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   textColor: "#ffffff",
   background: { kind: "color", value: "rgba(0,0,0,0.85)" },
   customScreensaverImage: "",
+  screensaverImageFit: "cover",
   skipProcesses: [],
   autostart: false,
   autoUpdateEnabled: true,
