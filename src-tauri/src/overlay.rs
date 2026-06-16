@@ -52,26 +52,25 @@ impl OverlayManager {
 
     /// 前端内容准备好后再显示对应覆盖窗口，避免先露出黑屏
     pub fn show_ready(&self, app: &AppHandle, label: &str) {
-        let exists = self
-            .inner
-            .lock()
-            .labels
-            .iter()
-            .any(|item| item.as_str() == label);
-        if exists {
-            if let Some(w) = app.get_webview_window(label) {
-                let _ = w.show();
-                let _ = w.set_focus();
+        let should_focus = {
+            let g = self.inner.lock();
+            if !g.labels.iter().any(|item| item.as_str() == label) {
+                return;
             }
+            g.labels.first().is_some_and(|item| item.as_str() == label)
+        };
+        if let Some(w) = app.get_webview_window(label) {
+            pin_overlay_window(&w, true, false, should_focus);
         }
     }
 
     /// 强制所有覆盖窗口保持全屏、顶层和焦点，避免 Windows 等平台被快捷键切出
     pub fn enforce_focus(&self, app: &AppHandle) {
         let labels = self.inner.lock().labels.clone();
-        for label in labels {
+        for (idx, label) in labels.iter().enumerate() {
             if let Some(w) = app.get_webview_window(&label) {
-                pin_overlay_window(&w, false);
+                let should_focus = idx == 0 && !w.is_focused().unwrap_or(false);
+                pin_overlay_window(&w, false, false, should_focus);
             }
         }
     }
@@ -87,7 +86,7 @@ impl OverlayManager {
         if self.is_active() {
             return Ok(());
         }
-        platform::begin_overlay_mode(app);
+        platform::begin_overlay_mode(app, !preview);
         let monitors = app.available_monitors().unwrap_or_default();
         let monitors = if monitors.is_empty() {
             match app.primary_monitor() {
@@ -200,6 +199,7 @@ impl OverlayManager {
             if let Some(w) = app.get_webview_window(&label) {
                 let _ = w.set_cursor_grab(false);
                 let _ = w.set_cursor_visible(true);
+                let _ = w.set_ignore_cursor_events(false);
                 let _ = w.set_always_on_top(false);
                 // 用 destroy 而不是 close，绕过我们注册的 CloseRequested 拦截
                 let _ = w.destroy();
@@ -220,7 +220,7 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
         .always_on_top(true)
         .visible_on_all_workspaces(true)
         .skip_taskbar(true)
-        .focused(true)
+        .focused(false)
         .visible(false);
 
     if let Some(m) = monitor {
@@ -233,7 +233,7 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
     }
 
     let window = builder.build()?;
-    pin_overlay_window(&window, monitor.is_none());
+    pin_overlay_window(&window, false, monitor.is_none(), false);
 
     // 用户尝试通过系统快捷键关闭或切出时拦截；destroy() 不走此路径
     let app_handle = app.clone();
@@ -248,7 +248,7 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;
                 if let Some(w) = app_handle.get_webview_window(&label) {
-                    pin_overlay_window(&w, false);
+                    pin_overlay_window(&w, false, false, false);
                 }
             });
         }
@@ -258,16 +258,26 @@ fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>)
     Ok(())
 }
 
-/// 将覆盖窗口固定到最前，并在 macOS 上使用屏保层级覆盖菜单栏
-fn pin_overlay_window(window: &WebviewWindow, macos_allow_native_fullscreen: bool) {
-    let _ = window.show();
-    let _ = window.unminimize();
+/// 将覆盖窗口固定到最前，并在 macOS 上使用系统遮罩层级覆盖菜单栏
+fn pin_overlay_window(
+    window: &WebviewWindow,
+    show: bool,
+    macos_allow_native_fullscreen: bool,
+    focus: bool,
+) {
+    if show {
+        let _ = window.show();
+        let _ = window.unminimize();
+    }
     let _ = window.set_always_on_top(true);
     if !cfg!(target_os = "macos") || macos_allow_native_fullscreen {
         let _ = window.set_fullscreen(true);
     }
-    platform::harden_overlay_window(window);
+    platform::harden_overlay_window(window, focus, show);
+    let _ = window.set_ignore_cursor_events(false);
     let _ = window.set_cursor_visible(false);
     let _ = window.set_cursor_grab(true);
-    let _ = window.set_focus();
+    if focus {
+        let _ = window.set_focus();
+    }
 }

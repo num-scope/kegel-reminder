@@ -152,6 +152,7 @@ export default function Overlay() {
     const blockedEvents = [
       "mousedown",
       "mouseup",
+      "mousemove",
       "click",
       "dblclick",
       "contextmenu",
@@ -159,10 +160,21 @@ export default function Overlay() {
       "touchstart",
       "touchmove",
       "touchend",
+      "touchcancel",
       "dragstart",
       "selectstart",
       "pointerdown",
+      "pointermove",
       "pointerup",
+      "pointercancel",
+      "beforeinput",
+      "input",
+      "compositionstart",
+      "compositionupdate",
+      "compositionend",
+      "paste",
+      "copy",
+      "cut",
     ] as const;
 
     document.body.style.cursor = "none";

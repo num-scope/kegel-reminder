@@ -2325,6 +2325,8 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "chrono",
+ "core-foundation 0.10.1",
+ "core-graphics 0.25.0",
  "ed25519-dalek",
  "log",
  "objc2",
@@ -2344,6 +2346,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tokio",
  "windows 0.61.3",
+ "x11-dl",
 ]
 
 [[package]]
