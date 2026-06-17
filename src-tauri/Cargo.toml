@@ -41,7 +41,7 @@ windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Thre
 core-foundation = "0.10"
 core-graphics = "0.25"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSCursor", "NSResponder", "NSRunningApplication", "NSWindow"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSCursor", "NSResponder", "NSRunningApplication", "NSWindow", "NSWorkspace"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11-dl = "2"

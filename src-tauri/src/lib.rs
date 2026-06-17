@@ -249,9 +249,9 @@ fn get_current_overlay_payload(state: State<'_, AppState>) -> Option<overlay::Ov
 }
 
 #[tauri::command]
-/// 枚举运行中进程，供白名单配置使用
-fn list_processes() -> Vec<String> {
-    process::list_running_processes()
+/// 枚举正在运行的用户应用，供白名单配置使用
+fn list_apps() -> Vec<process::RunningApp> {
+    process::list_running_apps()
 }
 
 #[tauri::command]
@@ -342,7 +342,7 @@ pub fn run() {
             get_stats,
             reset_stats,
             get_current_overlay_payload,
-            list_processes,
+            list_apps,
             load_image_data_uri
         ])
         .setup(|app| {

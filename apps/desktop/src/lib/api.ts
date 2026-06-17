@@ -11,6 +11,11 @@ export interface AppInfo {
   version: string;
 }
 
+export type RunningApp = {
+  name: string;
+  processName: string;
+};
+
 /** 读取应用名称、版本和标识，用于关于页 */
 export async function getAppInfo(): Promise<AppInfo> {
   return invoke<AppInfo>("get_app_info");
@@ -83,9 +88,9 @@ export async function setAutostart(enable: boolean): Promise<void> {
   await invoke("set_autostart", { enable });
 }
 
-/** 枚举当前运行的进程名（小写、去重、排序），供白名单挑选 */
-export async function listProcesses(): Promise<string[]> {
-  return invoke<string[]>("list_processes");
+/** 枚举当前正在运行的用户应用，供白名单挑选 */
+export async function listApps(): Promise<RunningApp[]> {
+  return invoke<RunningApp[]>("list_apps");
 }
 
 /** 读取本地图片并转为 data URI，用于预览与覆盖窗口显示 */

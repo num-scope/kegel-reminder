@@ -34,6 +34,8 @@ export interface AppConfig {
   screensaverImageFit: ScreensaverImageFit;
   /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
   skipProcesses: string[];
+  /** 智能识别前台会议、演示和录屏应用并跳过本轮提醒 */
+  smartDndEnabled: boolean;
   /** 开机自动启动 */
   autostart: boolean;
   /** 启动后自动检查更新 */
@@ -111,6 +113,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   customScreensaverImage: "",
   screensaverImageFit: "cover",
   skipProcesses: [],
+  smartDndEnabled: false,
   autostart: false,
   autoUpdateEnabled: true,
   lightweightModeEnabled: false,

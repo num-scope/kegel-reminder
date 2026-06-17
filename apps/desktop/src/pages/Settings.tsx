@@ -19,10 +19,10 @@ import {
   onConfigChanged,
   onLicenseChanged,
   onStatsChanged,
-  listProcesses,
+  listApps,
   loadImageDataUri,
 } from "@/lib/api";
-import type { AppInfo } from "@/lib/api";
+import type { AppInfo, RunningApp } from "@/lib/api";
 import {
   DEFAULT_CONFIG,
   INTERVAL_MIN_MIN,
@@ -451,7 +451,7 @@ export default function Settings() {
 
   const [bgUri, setBgUri] = useState("");
   const [screensaverDraftBgUri, setScreensaverDraftBgUri] = useState("");
-  const [procList, setProcList] = useState<string[]>([]);
+  const [procList, setProcList] = useState<RunningApp[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [procFilter, setProcFilter] = useState("");
@@ -908,7 +908,7 @@ export default function Settings() {
   const scan = async () => {
     setScanning(true);
     try {
-      setProcList(await listProcesses());
+      setProcList(await listApps());
       setScanOpen(true);
     } finally {
       setScanning(false);
@@ -926,9 +926,9 @@ export default function Settings() {
     [skipText],
   );
 
-  const addProc = (name: string) => {
-    if (currentSkips.has(name)) return;
-    setSkipText([...currentSkips, name].join("\n"));
+  const addProc = (app: RunningApp) => {
+    if (currentSkips.has(app.processName)) return;
+    setSkipText([...currentSkips, app.processName].join("\n"));
   };
 
   const toggleWorkDay = (index: number, checked: boolean) => {
@@ -937,10 +937,14 @@ export default function Settings() {
     update("workDays", next);
   };
 
-  const filteredProcs = useMemo(
-    () => procList.filter((p) => p.includes(procFilter.trim().toLowerCase())),
-    [procList, procFilter],
-  );
+  const filteredProcs = useMemo(() => {
+    const keyword = procFilter.trim().toLowerCase();
+    if (!keyword) return procList;
+    return procList.filter((app) => {
+      const name = app.name.toLowerCase();
+      return app.processName.includes(keyword) || name.includes(keyword);
+    });
+  }, [procList, procFilter]);
 
   const updateProgressText = (() => {
     if (updateProgress.phase === "checking") return "正在检查更新";
@@ -1516,10 +1520,33 @@ export default function Settings() {
               <div className="space-y-6">
                 <SectionHeader title="白名单" desc="这些应用运行时，本轮提醒会自动跳过" />
                 <div className="space-y-4 px-1">
+                  <div className="flex items-center justify-between gap-4 rounded-lg border bg-card/80 p-4">
+                    <div>
+                      <Label htmlFor="smart-dnd">智能勿扰</Label>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        会议、演示、录屏或投屏时自动跳过本轮提醒
+                      </p>
+                    </div>
+                    <Switch
+                      id="smart-dnd"
+                      checked={cfg.smartDndEnabled}
+                      onCheckedChange={(v) => update("smartDndEnabled", v)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="skip">白名单应用（每行一个）</Label>
+                    <Textarea
+                      id="skip"
+                      value={skipText}
+                      onChange={(e) => setSkipText(e.target.value)}
+                      placeholder={"cs2.exe\nleagueclient.exe\nsteam"}
+                      className="min-h-[160px] font-mono"
+                    />
+                  </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" onClick={scan} disabled={scanning}>
                       <Search className="h-4 w-4" />
-                      {scanning ? "扫描中…" : "选择当前应用"}
+                      {scanning ? "扫描中…" : "从当前运行应用中选择"}
                     </Button>
                     {scanOpen && (
                       <Button variant="ghost" onClick={() => setScanOpen(false)}>
@@ -1538,18 +1565,26 @@ export default function Settings() {
                       </div>
                       <div className="max-h-56 overflow-y-auto p-2">
                         {filteredProcs.length === 0 ? (
-                          <p className="p-3 text-sm text-muted-foreground">无匹配进程</p>
+                          <p className="p-3 text-sm text-muted-foreground">无匹配应用</p>
                         ) : (
-                          filteredProcs.map((p) => {
-                            const added = currentSkips.has(p);
+                          filteredProcs.map((app) => {
+                            const added = currentSkips.has(app.processName);
+                            const hasProcessDetail = app.name.toLowerCase() !== app.processName;
                             return (
                               <button
-                                key={p}
-                                onClick={() => addProc(p)}
+                                key={app.processName}
+                                onClick={() => addProc(app)}
                                 disabled={added}
                                 className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
                               >
-                                <span className="truncate font-mono">{p}</span>
+                                <span className="min-w-0">
+                                  <span className="block truncate">{app.name}</span>
+                                  {hasProcessDetail && (
+                                    <span className="block truncate font-mono text-xs text-muted-foreground">
+                                      {app.processName}
+                                    </span>
+                                  )}
+                                </span>
                                 {added ? (
                                   <span className="text-xs text-muted-foreground">已添加</span>
                                 ) : (
@@ -1562,16 +1597,6 @@ export default function Settings() {
                       </div>
                     </div>
                   )}
-                  <div className="space-y-2">
-                    <Label htmlFor="skip">白名单应用（每行一个）</Label>
-                    <Textarea
-                      id="skip"
-                      value={skipText}
-                      onChange={(e) => setSkipText(e.target.value)}
-                      placeholder={"cs2.exe\nleagueclient.exe\nsteam"}
-                      className="min-h-[160px] font-mono"
-                    />
-                  </div>
                 </div>
               </div>
             )}

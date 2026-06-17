@@ -212,6 +212,15 @@ async fn fire(
         return;
     }
 
+    if !forced && cfg.smart_dnd_enabled {
+        if let Some(reason) = process::smart_dnd_reason() {
+            log::info!("命中智能勿扰，跳过本轮：{reason}");
+            state.lock().next_fire_at = Instant::now() + Duration::from_secs(cfg.interval_secs);
+            let _ = app.emit("scheduler:skipped", ());
+            return;
+        }
+    }
+
     if let Err(e) = overlay
         .show(
             app,
