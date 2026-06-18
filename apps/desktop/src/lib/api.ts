@@ -38,7 +38,7 @@ export async function setConfig(config: AppConfig): Promise<AppConfig> {
   return invoke<AppConfig>("set_config", { config });
 }
 
-/** 手动触发一次提醒，用于托盘菜单和设置页测试 */
+/** 手动触发一次提醒，用于托盘菜单和设置页 */
 export async function triggerNow(): Promise<void> {
   await invoke("trigger_now");
 }

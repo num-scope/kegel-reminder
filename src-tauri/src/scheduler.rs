@@ -3,11 +3,15 @@ use crate::license::LicenseStore;
 use crate::overlay::OverlayManager;
 use crate::process;
 use crate::stats::StatsStore;
+use crate::system_notification;
 use parking_lot::Mutex;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc;
+
+const PRE_NOTICE_RETRY_SECS: u64 = 30;
+const SCHEDULER_MAX_SLEEP_SECS: u64 = 60;
 
 pub enum Cmd {
     /// 立即触发一次
@@ -31,6 +35,8 @@ pub struct SchedulerHandle {
 struct State {
     next_fire_at: Instant,
     paused_remaining: Option<Duration>,
+    pre_notice_sent: bool,
+    pre_notice_retry_at: Option<Instant>,
 }
 
 impl SchedulerHandle {
@@ -86,6 +92,8 @@ pub fn spawn(
                 initial_cfg.interval_secs,
             )),
         paused_remaining: None,
+        pre_notice_sent: false,
+        pre_notice_retry_at: None,
     }));
 
     let handle = SchedulerHandle {
@@ -105,8 +113,10 @@ pub fn spawn(
                     let now = Instant::now();
                     if g.next_fire_at <= now {
                         Duration::ZERO
+                    } else if pre_notice_due(&g, &cfg, now) {
+                        Duration::ZERO
                     } else {
-                        (g.next_fire_at - now).min(Duration::from_secs(3600))
+                        time_until_next_wake(&g, &cfg, now)
                     }
                 }
             };
@@ -120,10 +130,11 @@ pub fn spawn(
                 Some(Cmd::Shutdown) => break,
                 Some(Cmd::Reload) => {
                     let cfg = cfg_store.get();
-                    let mut g = state.lock();
-                    g.next_fire_at = Instant::now()
-                        + Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs));
-                    g.paused_remaining = None;
+                    set_next_fire(
+                        &state,
+                        Instant::now()
+                            + Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs)),
+                    );
                     continue;
                 }
                 Some(Cmd::Pause) => {
@@ -145,7 +156,9 @@ pub fn spawn(
                     let delay = remaining.unwrap_or_else(|| {
                         Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs))
                     });
-                    state.lock().next_fire_at = Instant::now() + delay;
+                    let mut g = state.lock();
+                    g.next_fire_at = Instant::now() + delay;
+                    g.pre_notice_retry_at = None;
                     continue;
                 }
                 Some(Cmd::TriggerNow) => {
@@ -177,6 +190,8 @@ pub fn spawn(
                             false,
                         )
                         .await;
+                    } else if pre_notice_due(&state.lock(), &cfg, now) {
+                        maybe_send_pre_notice(&app, &cfg, &state);
                     }
                 }
             }
@@ -199,15 +214,20 @@ async fn fire(
     let cfg = cfg_store.get();
     if !forced {
         if let Some(wait) = cfg.seconds_until_working_window() {
-            state.lock().next_fire_at =
-                Instant::now() + Duration::from_secs(wait.min(cfg.interval_secs));
+            set_next_fire(
+                state,
+                Instant::now() + Duration::from_secs(wait.min(cfg.interval_secs)),
+            );
             return;
         }
     }
 
     if !forced && process::should_skip(&cfg.skip_processes) {
         log::info!("命中白名单进程，跳过本轮");
-        state.lock().next_fire_at = Instant::now() + Duration::from_secs(cfg.interval_secs);
+        set_next_fire(
+            state,
+            Instant::now() + Duration::from_secs(cfg.interval_secs),
+        );
         let _ = app.emit("scheduler:skipped", ());
         return;
     }
@@ -215,7 +235,10 @@ async fn fire(
     if !forced && cfg.smart_dnd_enabled {
         if let Some(reason) = process::smart_dnd_reason() {
             log::info!("命中智能勿扰，跳过本轮：{reason}");
-            state.lock().next_fire_at = Instant::now() + Duration::from_secs(cfg.interval_secs);
+            set_next_fire(
+                state,
+                Instant::now() + Duration::from_secs(cfg.interval_secs),
+            );
             let _ = app.emit("scheduler:skipped", ());
             return;
         }
@@ -233,11 +256,112 @@ async fn fire(
         log::warn!("打开覆盖窗口失败：{e:#}");
     }
     // 下次时间从覆盖结束后开始算
-    state.lock().next_fire_at = Instant::now()
-        + Duration::from_secs(delay_until_next_fire(
-            &cfg,
-            cfg.interval_secs + cfg.hold_secs as u64,
-        ));
+    set_next_fire(
+        state,
+        Instant::now()
+            + Duration::from_secs(delay_until_next_fire(
+                &cfg,
+                cfg.interval_secs + cfg.hold_secs as u64,
+            )),
+    );
+}
+
+fn set_next_fire(state: &Arc<Mutex<State>>, next_fire_at: Instant) {
+    let mut g = state.lock();
+    g.next_fire_at = next_fire_at;
+    g.paused_remaining = None;
+    g.pre_notice_sent = false;
+    g.pre_notice_retry_at = None;
+}
+
+fn time_until_next_wake(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> Duration {
+    let mut next = g.next_fire_at - now;
+    if !g.pre_notice_sent {
+        if let Some(notice_at) = pre_notice_at(g, cfg) {
+            let retry_at = g.pre_notice_retry_at.unwrap_or(notice_at);
+            let candidate = if retry_at > now {
+                retry_at - now
+            } else if notice_at > now {
+                notice_at - now
+            } else {
+                Duration::ZERO
+            };
+            next = next.min(candidate);
+        }
+    }
+    next.min(Duration::from_secs(SCHEDULER_MAX_SLEEP_SECS))
+}
+
+fn pre_notice_at(g: &State, cfg: &crate::config::AppConfig) -> Option<Instant> {
+    if cfg.pre_notify_minutes == 0 {
+        return None;
+    }
+    let lead = Duration::from_secs(u64::from(cfg.pre_notify_minutes) * 60);
+    Some(g.next_fire_at.checked_sub(lead).unwrap_or(g.next_fire_at))
+}
+
+fn pre_notice_due(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> bool {
+    if g.pre_notice_sent {
+        return false;
+    }
+    if let Some(retry_at) = g.pre_notice_retry_at {
+        if retry_at > now {
+            return false;
+        }
+    }
+    pre_notice_at(g, cfg)
+        .map(|notice_at| now >= notice_at && now < g.next_fire_at)
+        .unwrap_or(false)
+}
+
+fn maybe_send_pre_notice(
+    app: &AppHandle,
+    cfg: &crate::config::AppConfig,
+    state: &Arc<Mutex<State>>,
+) {
+    if cfg.seconds_until_working_window().is_some() {
+        log::info!("提前系统通知跳过：非提醒时段");
+        state.lock().pre_notice_retry_at =
+            Some(Instant::now() + Duration::from_secs(PRE_NOTICE_RETRY_SECS));
+        return;
+    }
+
+    if process::should_skip(&cfg.skip_processes) {
+        log::info!("提前系统通知跳过：命中白名单");
+        state.lock().pre_notice_retry_at =
+            Some(Instant::now() + Duration::from_secs(PRE_NOTICE_RETRY_SECS));
+        return;
+    }
+
+    if cfg.smart_dnd_enabled {
+        if let Some(reason) = process::smart_dnd_reason() {
+            log::info!("提前系统通知跳过：命中智能勿扰：{reason}");
+            state.lock().pre_notice_retry_at =
+                Some(Instant::now() + Duration::from_secs(PRE_NOTICE_RETRY_SECS));
+            return;
+        }
+    }
+
+    let remaining_secs = {
+        let g = state.lock();
+        g.next_fire_at
+            .saturating_duration_since(Instant::now())
+            .as_secs()
+    };
+    let remaining_minutes = ((remaining_secs + 59) / 60).max(1);
+    let body = format!("{remaining_minutes} 分钟后进入全屏提醒：{}", cfg.message);
+
+    log::info!("发送提前系统通知：{body}");
+    if let Err(e) = system_notification::send(app, "即将提醒", &body) {
+        log::warn!("发送提前系统通知失败：{e}");
+        state.lock().pre_notice_retry_at =
+            Some(Instant::now() + Duration::from_secs(PRE_NOTICE_RETRY_SECS));
+        return;
+    }
+
+    let mut g = state.lock();
+    g.pre_notice_sent = true;
+    g.pre_notice_retry_at = None;
 }
 
 /// 根据工作时段修正下一次触发延迟，避免非工作时段显示超长倒计时

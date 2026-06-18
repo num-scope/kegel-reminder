@@ -34,8 +34,10 @@ export interface AppConfig {
   screensaverImageFit: ScreensaverImageFit;
   /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
   skipProcesses: string[];
-  /** 智能识别前台会议、演示和录屏应用并跳过本轮提醒 */
+  /** 智能识别会议、演示、录屏或投屏场景并跳过本轮提醒 */
   smartDndEnabled: boolean;
+  /** 自动触发前提前发送系统通知的分钟数，0 表示关闭 */
+  preNotifyMinutes: number;
   /** 开机自动启动 */
   autostart: boolean;
   /** 启动后自动检查更新 */
@@ -100,6 +102,9 @@ export const HOLD_MIN_SECS = 30;
 export const HOLD_MAX_SECS = 300;
 /** 超过此秒数提示「时间偏长」 */
 export const HOLD_WARN_SECS = 120;
+/** 提前系统通知范围（分钟），0 表示关闭 */
+export const PRE_NOTIFY_MIN_MINUTES = 0;
+export const PRE_NOTIFY_MAX_MINUTES = 10;
 
 export const DEFAULT_CONFIG: AppConfig = {
   intervalSecs: 30 * 60,
@@ -114,6 +119,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   screensaverImageFit: "cover",
   skipProcesses: [],
   smartDndEnabled: false,
+  preNotifyMinutes: 3,
   autostart: false,
   autoUpdateEnabled: true,
   lightweightModeEnabled: false,

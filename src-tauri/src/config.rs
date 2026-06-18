@@ -37,6 +37,7 @@ pub struct AppConfig {
     pub screensaver_image_fit: String,
     pub skip_processes: Vec<String>,
     pub smart_dnd_enabled: bool,
+    pub pre_notify_minutes: u8,
     pub autostart: bool,
     pub auto_update_enabled: bool,
     pub lightweight_mode_enabled: bool,
@@ -65,6 +66,7 @@ impl Default for AppConfig {
             screensaver_image_fit: "cover".into(),
             skip_processes: vec![],
             smart_dnd_enabled: false,
+            pre_notify_minutes: 3,
             autostart: false,
             auto_update_enabled: true,
             lightweight_mode_enabled: false,
@@ -84,6 +86,7 @@ impl AppConfig {
     pub const INTERVAL_MAX_SECS: u64 = 2 * 60 * 60;
     pub const HOLD_MIN_SECS: u32 = 30;
     pub const HOLD_MAX_SECS: u32 = 300;
+    pub const PRE_NOTIFY_MAX_MINUTES: u8 = 10;
 
     /// 清洗用户配置，确保写入磁盘前始终落在业务允许范围内
     pub fn sanitize(mut self) -> Self {
@@ -114,6 +117,7 @@ impl AppConfig {
         ) {
             self.screensaver_image_fit = "cover".into();
         }
+        self.pre_notify_minutes = self.pre_notify_minutes.min(Self::PRE_NOTIFY_MAX_MINUTES);
         self.work_start_minute = self.work_start_minute.min(23 * 60 + 59);
         self.work_end_minute = self.work_end_minute.min(23 * 60 + 59);
         if self.work_start_minute >= self.work_end_minute {

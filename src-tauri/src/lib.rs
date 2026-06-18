@@ -6,6 +6,7 @@ mod platform;
 mod process;
 mod scheduler;
 mod stats;
+mod system_notification;
 mod tray;
 
 use config::{AppConfig, ConfigStore};
@@ -321,6 +322,7 @@ pub fn run() {
         }))
         .plugin(autostart_plugin)
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![

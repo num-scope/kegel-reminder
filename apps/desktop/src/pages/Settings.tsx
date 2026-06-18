@@ -30,6 +30,8 @@ import {
   HOLD_MIN_SECS,
   HOLD_MAX_SECS,
   HOLD_WARN_SECS,
+  PRE_NOTIFY_MIN_MINUTES,
+  PRE_NOTIFY_MAX_MINUTES,
   type AppConfig,
   type LicenseStatus,
   type ReminderStats,
@@ -674,11 +676,14 @@ export default function Settings() {
   const intervalMin = Math.round(cfg.intervalSecs / 60);
   const intervalErr = intervalMin < INTERVAL_MIN_MIN || intervalMin > INTERVAL_MAX_MIN;
   const holdErr = cfg.holdSecs < HOLD_MIN_SECS || cfg.holdSecs > HOLD_MAX_SECS;
+  const preNotifyErr =
+    cfg.preNotifyMinutes < PRE_NOTIFY_MIN_MINUTES || cfg.preNotifyMinutes > PRE_NOTIFY_MAX_MINUTES;
   const workDays = cfg.workDays.length === 7 ? cfg.workDays : DEFAULT_CONFIG.workDays;
   const workingHoursTimeErr = cfg.workingHoursEnabled && cfg.workStartMinute >= cfg.workEndMinute;
   const workingHoursDaysErr = cfg.workingHoursEnabled && !workDays.some(Boolean);
   const inWorkingReminderWindow = isInWorkingReminderWindow(cfg, workDays);
-  const hasError = intervalErr || holdErr || workingHoursTimeErr || workingHoursDaysErr;
+  const hasError =
+    intervalErr || holdErr || preNotifyErr || workingHoursTimeErr || workingHoursDaysErr;
   const isEntitled = license?.state === "trial" || license?.state === "licensed";
   const showSaveFooter = section !== "stats" && section !== "about" && section !== "license";
   const licenseStateText =
@@ -1109,7 +1114,7 @@ export default function Settings() {
                       </p>
                     </div>
 
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid gap-4 lg:grid-cols-3">
                       <div className="space-y-2">
                         <Label htmlFor="interval">提醒间隔</Label>
                         <NumberField
@@ -1148,6 +1153,24 @@ export default function Settings() {
                         {!holdErr && cfg.holdSecs > HOLD_WARN_SECS && (
                           <p className="text-sm text-amber-500">
                             超过 {HOLD_WARN_SECS} 秒强度较高，请量力而行
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="pre-notify">提前系统通知</Label>
+                        <NumberField
+                          id="pre-notify"
+                          value={cfg.preNotifyMinutes}
+                          min={PRE_NOTIFY_MIN_MINUTES}
+                          max={PRE_NOTIFY_MAX_MINUTES}
+                          invalid={preNotifyErr}
+                          onChange={(v) => update("preNotifyMinutes", v)}
+                          unit="分钟"
+                          hint={`0 表示关闭，范围 ${PRE_NOTIFY_MIN_MINUTES}–${PRE_NOTIFY_MAX_MINUTES} 分钟`}
+                        />
+                        {preNotifyErr && (
+                          <p className="text-sm text-destructive">
+                            提前通知需在 {PRE_NOTIFY_MIN_MINUTES}–{PRE_NOTIFY_MAX_MINUTES} 分钟之间
                           </p>
                         )}
                       </div>
@@ -1236,7 +1259,7 @@ export default function Settings() {
                         <p className="text-sm text-destructive">至少选择一个生效星期</p>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        立即触发不受工作时段限制，方便你随时测试提醒效果
+                        立即触发不受工作时段限制，方便你随时查看提醒效果
                       </p>
                     </div>
                   </div>
