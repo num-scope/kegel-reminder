@@ -16,6 +16,8 @@ const SCHEDULER_MAX_SLEEP_SECS: u64 = 60;
 pub enum Cmd {
     /// 立即触发一次
     TriggerNow,
+    /// 跳过已发送提前通知对应的待触发提醒
+    SkipPending(Instant),
     /// 配置变化，重新计算
     Reload,
     /// 暂停倒计时，保留当前剩余时间
@@ -173,6 +175,14 @@ pub fn spawn(
                     )
                     .await;
                 }
+                Some(Cmd::SkipPending(expected_fire_at)) => {
+                    let cfg = cfg_store.get();
+                    if skip_pending_notice(&state, &cfg, expected_fire_at) {
+                        log::info!("用户从提前系统通知跳过本轮提醒");
+                        let _ = app.emit("scheduler:skipped", ());
+                    }
+                    continue;
+                }
                 None => {
                     if cfg.paused || !license_store.is_entitled() {
                         continue;
@@ -191,7 +201,7 @@ pub fn spawn(
                         )
                         .await;
                     } else if pre_notice_due(&state.lock(), &cfg, now) {
-                        maybe_send_pre_notice(&app, &cfg, &state);
+                        maybe_send_pre_notice(&app, &cfg, &state, &tx);
                     }
                 }
             }
@@ -318,6 +328,7 @@ fn maybe_send_pre_notice(
     app: &AppHandle,
     cfg: &crate::config::AppConfig,
     state: &Arc<Mutex<State>>,
+    tx: &mpsc::UnboundedSender<Cmd>,
 ) {
     if cfg.seconds_until_working_window().is_some() {
         log::info!("提前系统通知跳过：非提醒时段");
@@ -342,17 +353,30 @@ fn maybe_send_pre_notice(
         }
     }
 
-    let remaining_secs = {
+    let (remaining_secs, expected_fire_at) = {
         let g = state.lock();
-        g.next_fire_at
-            .saturating_duration_since(Instant::now())
-            .as_secs()
+        (
+            g.next_fire_at
+                .saturating_duration_since(Instant::now())
+                .as_secs(),
+            g.next_fire_at,
+        )
     };
     let remaining_minutes = ((remaining_secs + 59) / 60).max(1);
     let body = format!("{remaining_minutes} 分钟后进入全屏提醒：{}", cfg.message);
+    let skip_tx = tx.clone();
 
     log::info!("发送提前系统通知：{body}");
-    if let Err(e) = system_notification::send(app, "即将提醒", &body) {
+    if let Err(e) = system_notification::send_with_action(
+        app,
+        "即将提醒",
+        &body,
+        "skip-local-reminder",
+        "跳过本次",
+        move || {
+            let _ = skip_tx.send(Cmd::SkipPending(expected_fire_at));
+        },
+    ) {
         log::warn!("发送提前系统通知失败：{e}");
         state.lock().pre_notice_retry_at =
             Some(Instant::now() + Duration::from_secs(PRE_NOTICE_RETRY_SECS));
@@ -362,6 +386,24 @@ fn maybe_send_pre_notice(
     let mut g = state.lock();
     g.pre_notice_sent = true;
     g.pre_notice_retry_at = None;
+}
+
+fn skip_pending_notice(
+    state: &Arc<Mutex<State>>,
+    cfg: &crate::config::AppConfig,
+    expected_fire_at: Instant,
+) -> bool {
+    let mut g = state.lock();
+    if g.next_fire_at != expected_fire_at {
+        return false;
+    }
+
+    g.next_fire_at =
+        Instant::now() + Duration::from_secs(delay_until_next_fire(cfg, cfg.interval_secs));
+    g.paused_remaining = None;
+    g.pre_notice_sent = false;
+    g.pre_notice_retry_at = None;
+    true
 }
 
 /// 根据工作时段修正下一次触发延迟，避免非工作时段显示超长倒计时
