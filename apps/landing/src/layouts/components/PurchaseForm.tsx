@@ -5,7 +5,6 @@ import {
   externalLinkAttrs,
   paymentOptions,
   purchasePlans,
-  qqChannelQrUrl,
 } from "@/lib/kegel";
 
 type PurchaseForm = typeof emptyPurchaseForm;

@@ -1,12 +1,9 @@
-import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { fadeInUpVariants, staggerContainerVariants, staggerItemVariants } from "@/lib/animations";
 import {
   assetLabel,
   contactUrl,
   detectPlatform,
   externalLinkAttrs,
-  formatSize,
   isReleaseManifest,
   manifestRequestUrl,
   normalizeReleaseManifest,
@@ -73,34 +70,22 @@ export default function Download() {
       <div className="main-container">
         <div className="container">
           <div className="container-padding-y container-padding-x">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "0px", amount: 0.05 }}
-              variants={fadeInUpVariants}
-              className="mb-14 text-center"
-            >
+            <div className="mb-14 text-center">
               <div className="mb-2 inline-block rounded-full bg-gradient-primary p-px">
                 <div className="rounded-full bg-gradient-black-grid px-4 py-1.5">
                   <span className="gradient-text-primary">Download</span>
                 </div>
               </div>
               <h2 className="mx-auto text-h2 font-medium lg:w-2/5">下载桌面应用</h2>
-            </motion.div>
+            </div>
 
             {release.manifest ? (
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "0px", amount: 0.05 }}
-                variants={staggerContainerVariants}
-                className="grid gap-4 md:grid-cols-3"
-              >
+              <div className="grid gap-4 md:grid-cols-3">
                 {platforms.map((platform) => {
                   const assets =
                     release.manifest?.assets.filter((asset) => asset.platform === platform) ?? [];
                   return (
-                    <motion.div key={platform} variants={staggerItemVariants}>
+                    <div key={platform}>
                       <div
                         className={`h-full rounded-3xl border bg-card/70 p-2.5 ${
                           platform === currentPlatform ? "border-primary/50" : "border-border/6"
@@ -128,26 +113,17 @@ export default function Download() {
                                 <span className="block font-medium text-text">
                                   {assetLabel(asset)}
                                 </span>
-                                <span className="mt-1 block text-sm text-gray">
-                                  {formatSize(asset.size)}
-                                </span>
                               </a>
                             ))}
                           </div>
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
                   );
                 })}
-              </motion.div>
+              </div>
             ) : (
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "0px", amount: 0.05 }}
-                variants={fadeInUpVariants}
-                className="mx-auto max-w-2xl rounded-3xl border border-border/6 bg-card p-8 text-center"
-              >
+              <div className="mx-auto max-w-2xl rounded-3xl border border-border/6 bg-card p-8 text-center">
                 <h3 className="text-h5 font-medium">
                   {release.loading ? "正在读取下载清单" : "下载清单暂时无法读取"}
                 </h3>
@@ -155,7 +131,7 @@ export default function Download() {
                 <a className="btn btn-primary mt-6" {...externalLinkAttrs(contactUrl)}>
                   QQ 支持
                 </a>
-              </motion.div>
+              </div>
             )}
 
             <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border/6 bg-card/60 p-5 text-gray">
