@@ -3,6 +3,7 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
+  sharp: true
 minimumReleaseAgeExclude:
   - "@oxlint/binding-android-arm-eabi@1.68.0"
   - "@oxlint/binding-android-arm64@1.68.0"
@@ -24,3 +25,7 @@ minimumReleaseAgeExclude:
   - "@oxlint/binding-win32-ia32-msvc@1.68.0"
   - "@oxlint/binding-win32-x64-msvc@1.68.0"
   - oxlint@1.68.0
+  - "@astrojs/markdown-satteri@0.3.1"
+  - "@astrojs/react@6.0.0"
+  - astro@7.0.0
+  - "@astrojs/mdx@7.0.0"

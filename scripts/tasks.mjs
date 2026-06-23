@@ -20,11 +20,9 @@ const licenseAdminFrontendBuildCommands = [
   ["pnpm", ["exec", "vite", "build", "--config", "apps/license-admin/vite.config.ts"]],
 ];
 
-const landingBuildCommands = [
-  ["pnpm", ["exec", "vite", "build", "--config", "apps/landing/vite.config.ts"]],
-];
+const landingBuildCommands = [["pnpm", ["--dir", "apps/landing", "build"]]];
 
-const landingRunCommands = [["pnpm", ["exec", "vite", "--config", "apps/landing/vite.config.ts"]]];
+const landingRunCommands = [["pnpm", ["--dir", "apps/landing", "dev"]]];
 
 const licenseAdminFrontendRunCommands = [
   ["pnpm", ["exec", "vite", "--config", "apps/license-admin/vite.config.ts"]],

@@ -1,0 +1,26 @@
+---
+import PurchaseForm from "@/components/PurchaseForm";
+import Base from "@/layouts/Base.astro";
+import PageHeader from "@/partials/PageHeader.astro";
+
+const page_header = {
+  badge: "Purchase",
+  title: "购买授权",
+  subtitle: "提交邮箱、机器码和付款记录，核对完成后发送授权码。",
+  button_dark: {
+    enable: true,
+    label: "返回价格与下载",
+    link: "/#pricing",
+  },
+  button_primary: {
+    enable: true,
+    label: "加入 QQ 频道",
+    link: "https://pd.qq.com/s/ckdyhy4vy?b=5",
+  },
+};
+---
+
+<Base title="购买授权 - 提肛了吗" description="购买提肛了吗桌面提醒应用授权，提交邮箱、机器码和付款记录后获取授权码">
+  <PageHeader page_header={page_header} />
+  <PurchaseForm client:load />
+</Base>

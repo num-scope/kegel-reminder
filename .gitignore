@@ -18,6 +18,8 @@ dist/
 dist-ssr/
 dist-license-admin/
 dist-landing/
+docs/
+apps/landing/.astro/
 *.local
 *.tsbuildinfo
 

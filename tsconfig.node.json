@@ -13,7 +13,6 @@
   "include": [
     "apps/desktop/vite.config.ts",
     "apps/license-admin/vite.config.ts",
-    "apps/landing/vite.config.ts",
     "tailwind.config.ts",
     "postcss.config.js"
   ]

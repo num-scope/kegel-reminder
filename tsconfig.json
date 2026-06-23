@@ -21,7 +21,7 @@
       "@/*": ["apps/desktop/src/*"]
     }
   },
-  "include": ["apps/desktop/src", "apps/license-admin/src", "apps/landing/src"],
+  "include": ["apps/desktop/src", "apps/license-admin/src"],
   "references": [
     {
       "path": "./tsconfig.node.json"

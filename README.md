@@ -29,7 +29,7 @@
 ```text
 apps/
   desktop/          桌面应用前端
-  landing/          产品落地页
+  landing/          Astro 产品落地页
   license-admin/    授权后台前端
 packages/
   license-admin-server/  授权后台 Go API 服务
@@ -145,7 +145,7 @@ pnpm admin:web:dev
 
 ## 落地页
 
-落地页位于 `apps/landing`，用于产品介绍、下载入口、购买说明和授权支持入口
+落地页位于 `apps/landing`，基于 Astro，参考 `sitepins/powerai-astro` 的页面组织方式，用于产品介绍、下载入口、购买说明和授权支持入口
 
 ```bash
 pnpm landing:dev
