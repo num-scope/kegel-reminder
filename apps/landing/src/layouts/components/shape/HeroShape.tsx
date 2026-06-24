@@ -58,8 +58,8 @@ const HeroShape = () => {
           y2="518.5"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={primaryColor ? primaryColor : "#9A4DFE"} />
-          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#E87CFF"} />
+          <stop stopColor={primaryColor ? primaryColor : "#D9820B"} />
+          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"} />
         </linearGradient>
         <linearGradient
           id="paint1_linear_35_6567"
@@ -69,8 +69,8 @@ const HeroShape = () => {
           y2="636"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={primaryColor ? primaryColor : "#9A4DFE"} />
-          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#E87CFF"} />
+          <stop stopColor={primaryColor ? primaryColor : "#D9820B"} />
+          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"} />
         </linearGradient>
       </defs>
     </svg>

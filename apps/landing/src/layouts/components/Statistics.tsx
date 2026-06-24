@@ -97,8 +97,8 @@ const Statistics = ({ data }: { data: PageData }) => {
                         y2="320"
                         gradientUnits="userSpaceOnUse"
                       >
-                        <stop stopColor={primaryColor ? primaryColor : "#9A4DFE"} />
-                        <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#E87CFF"} />
+                        <stop stopColor={primaryColor ? primaryColor : "#D9820B"} />
+                        <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"} />
                       </linearGradient>
                     </defs>
                   </svg>

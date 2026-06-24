@@ -190,7 +190,7 @@
 /* footer-title */
 .footer-title {
   @apply uppercase text-[16vw] sm:text-[100px] md:text-[150px] lg:text-[200px] xl:text-[250px] whitespace-nowrap overflow-hidden text-center;
-  background: linear-gradient(0deg, #0e0912 23.53%, rgba(255, 255, 255, 0.1) 100%);
+  background: linear-gradient(0deg, #0f0a06 23.53%, rgba(255, 255, 255, 0.1) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

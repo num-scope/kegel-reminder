@@ -26,7 +26,7 @@
 }
 
 @utility bg-gradient-dark {
-  background: linear-gradient(180deg, #0e0912 0%, #22162b 100%);
+  background: linear-gradient(180deg, #0f0a06 0%, #211306 100%);
 }
 
 @utility bg-gradient-black-grid {
@@ -37,7 +37,7 @@
   background: linear-gradient(
     270deg,
     var(--color-light) 2.46%,
-    #bc88ff 50.39%,
+    #d9820b 50.39%,
     var(--color-light) 98.32%
   );
 
@@ -54,11 +54,11 @@
   -webkit-text-fill-color: transparent;
 }
 
-@utility bg-radial-purple-dark {
+@utility bg-radial-brand-dark {
   background: radial-gradient(
     163.24% 100% at 50% 100%,
-    rgba(232, 124, 255, 0.3) 0%,
-    rgba(25, 20, 29, 0.3) 42.49%
+    rgba(217, 130, 11, 0.34) 0%,
+    rgba(33, 19, 6, 0.38) 42.49%
   );
 }
 

@@ -231,8 +231,8 @@ const Integration = ({ data }: { data: PageData }) => {
               y2="749"
               gradientUnits="userSpaceOnUse"
             >
-              <stop stopColor="#9A4DFE" />
-              <stop offset="1" stopColor="#E87CFF" />
+              <stop stopColor="#D9820B" />
+              <stop offset="1" stopColor="#F5A623" />
             </linearGradient>
           </defs>
         </svg>

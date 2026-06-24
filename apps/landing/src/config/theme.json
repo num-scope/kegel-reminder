@@ -2,16 +2,16 @@
   "colors": {
     "default": {
       "theme_color": {
-        "primary": "#8F2FFE",
-        "secondary": "#DF53FE",
-        "primary-dark": "#1A131F",
-        "body": "#0E0912",
+        "primary": "#D9820B",
+        "secondary": "#F5A623",
+        "primary-dark": "#211306",
+        "body": "#0F0A06",
         "border": "#FFFFFF",
         "light": "#fff",
-        "gray": "#B9B7BA",
+        "gray": "#BFAF9A",
         "dark": "#121212",
-        "dark_gray": "#292929",
-        "card": "#151019"
+        "dark_gray": "#251E16",
+        "card": "#171008"
       },
       "text_color": {
         "text": "#ffffff",

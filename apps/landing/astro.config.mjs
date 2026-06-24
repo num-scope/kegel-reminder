@@ -21,7 +21,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
-    server: { watch: { ignored: ["**/.claude/**"] } },
+    server: { watch: { ignored: ["**/.claude/**", "**/src/styles/generated-theme.css"] } },
   },
   integrations: [react(), sitemap(), mdx()],
   markdown: {

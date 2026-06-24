@@ -129,8 +129,8 @@ interface PricingTableProps {
 }
 
 export default function PricingTable({ data }: PricingTableProps) {
-  const primaryColor = theme?.colors?.default?.theme_color?.primary || "#8F2FFE";
-  const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#DF53FE";
+  const primaryColor = theme?.colors?.default?.theme_color?.primary || "#D9820B";
+  const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#F5A623";
 
   const plans = data?.plans || [];
   const features = data?.features || [];
@@ -224,7 +224,7 @@ export default function PricingTable({ data }: PricingTableProps) {
                             key={plan.name}
                             className={`flex flex-col ${
                               plan.highlighted
-                                ? "flex-[1.2] -my-5 rounded-2xl overflow-hidden shadow-2xl shadow-purple-900/60 z-10"
+                                ? "flex-[1.2] -my-5 rounded-2xl overflow-hidden shadow-2xl shadow-orange-900/50 z-10"
                                 : "flex-1"
                             }`}
                             style={

@@ -3,7 +3,7 @@ User-agent: *
 Allow: /
 
 # Host
-Host: https://example.com
+Host: https://kegel-reminder.wu-clan.cc
 
 # Sitemaps
-Sitemap: https://example.com/sitemap.xml
+Sitemap: https://kegel-reminder.wu-clan.cc/sitemap-index.xml

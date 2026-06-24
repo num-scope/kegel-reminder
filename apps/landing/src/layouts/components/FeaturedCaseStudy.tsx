@@ -251,8 +251,8 @@ function PlayButton() {
               y2="34.3753"
               gradientUnits="userSpaceOnUse"
             >
-              <stop stopColor="#DF53FE" />
-              <stop offset="1" stopColor="#8F2FFE" />
+              <stop stopColor="#F5A623" />
+              <stop offset="1" stopColor="#D9820B" />
             </linearGradient>
           </defs>
         </svg>

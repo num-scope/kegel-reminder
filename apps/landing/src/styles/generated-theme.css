@@ -6,16 +6,16 @@
 
 @theme {
   /* === Colors === */
-  --color-primary: #8f2ffe;
-  --color-secondary: #df53fe;
-  --color-primary-dark: #1a131f;
-  --color-body: #0e0912;
+  --color-primary: #d9820b;
+  --color-secondary: #f5a623;
+  --color-primary-dark: #211306;
+  --color-body: #0f0a06;
   --color-border: #ffffff;
   --color-light: #fff;
-  --color-gray: #b9b7ba;
+  --color-gray: #bfaf9a;
   --color-dark: #121212;
-  --color-dark-gray: #292929;
-  --color-card: #151019;
+  --color-dark-gray: #251e16;
+  --color-card: #171008;
   --color-text: #ffffff;
   --color-text-dark: #040404;
   --color-text-light: #f7f7f7;

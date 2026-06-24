@@ -133,8 +133,15 @@ function generateThemeCSS() {
       fs.mkdirSync(outputDir, { recursive: true });
     }
 
-    // Write the file
-    fs.writeFileSync(outputPath, cssLines.join("\n") + "\n");
+    const nextCss = cssLines.join("\n") + "\n";
+    const currentCss = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : "";
+
+    if (currentCss === nextCss) {
+      console.log("✅ Theme CSS already up to date at:", outputPath);
+      return;
+    }
+
+    fs.writeFileSync(outputPath, nextCss);
     console.log("✅ Theme CSS generated successfully at:", outputPath);
   } catch (error) {
     throw new Error(`Failed to generate theme CSS: ${error.message}`);

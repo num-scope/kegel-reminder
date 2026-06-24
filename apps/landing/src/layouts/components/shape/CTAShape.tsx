@@ -11,8 +11,8 @@ function seededRand(seed: number) {
 }
 
 const CTAShape = () => {
-  const primaryColor = theme?.colors?.default?.theme_color?.primary ?? "#9A4DFE";
-  const secondaryColor = theme?.colors?.default?.theme_color?.secondary ?? "#E87CFF";
+  const primaryColor = theme?.colors?.default?.theme_color?.primary ?? "#D9820B";
+  const secondaryColor = theme?.colors?.default?.theme_color?.secondary ?? "#F5A623";
 
   /* stable star field */
   const stars = useMemo(() => {
@@ -32,7 +32,7 @@ const CTAShape = () => {
   /* stable ember particles that float upward */
   const embers = useMemo(() => {
     const r = seededRand(31);
-    const cols = [primaryColor, secondaryColor, "#FF5DAA", "#C44DFF", "#B87CFE"];
+    const cols = [primaryColor, secondaryColor, "#B65F00", "#F5A623", "#D99A2B"];
     return Array.from({ length: 18 }, (_, i) => ({
       id: i,
       cx: Math.round(110 + r() * 1300),
@@ -116,7 +116,7 @@ const CTAShape = () => {
             keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
             repeatCount="indefinite"
           />
-          <stop stopColor={primaryColor ? primaryColor : "#9A4DFE"}>
+          <stop stopColor={primaryColor ? primaryColor : "#D9820B"}>
             <animate
               attributeName="stop-opacity"
               values="0.95;1;0.95"
@@ -127,7 +127,7 @@ const CTAShape = () => {
               repeatCount="indefinite"
             />
           </stop>
-          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#E87CFF"}>
+          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"}>
             <animate
               attributeName="stop-opacity"
               values="0.9;1;0.9"
@@ -174,7 +174,7 @@ const CTAShape = () => {
             keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
             repeatCount="indefinite"
           />
-          <stop stopColor={primaryColor ? primaryColor : "#9A4DFE"}>
+          <stop stopColor={primaryColor ? primaryColor : "#D9820B"}>
             <animate
               attributeName="stop-opacity"
               values="0.92;1;0.92"
@@ -185,7 +185,7 @@ const CTAShape = () => {
               repeatCount="indefinite"
             />
           </stop>
-          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#E87CFF"}>
+          <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"}>
             <animate
               attributeName="stop-opacity"
               values="0.88;1;0.88"
@@ -353,7 +353,7 @@ const CTAShape = () => {
             cy: 272,
             begin: "1.4s",
             dur: "4.6s",
-            stroke: "#FF5DAA",
+            stroke: "#B65F00",
             sw: 0.7,
             maxR: 32,
             op: 0.4,
