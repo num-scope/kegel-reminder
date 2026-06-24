@@ -298,6 +298,12 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                                   {plan.price?.monthly?.prefix}
                                 </span>
                                 {plan.price?.monthly?.number}
+                                {plan.price?.monthly?.original_number ? (
+                                  <span className="ml-3 align-middle text-lg text-gray line-through decoration-text-light/60 decoration-2">
+                                    {plan.price?.monthly?.prefix}
+                                    {plan.price.monthly.original_number}
+                                  </span>
+                                ) : null}
                                 <span className="text-base text-text-light">
                                   {plan.price?.monthly?.suffix}
                                 </span>
@@ -311,6 +317,12 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                                   {plan.price?.yearly?.prefix}
                                 </span>
                                 {plan.price?.yearly?.number}
+                                {plan.price?.yearly?.original_number ? (
+                                  <span className="ml-3 align-middle text-lg text-gray line-through decoration-text-light/60 decoration-2">
+                                    {plan.price?.yearly?.prefix}
+                                    {plan.price.yearly.original_number}
+                                  </span>
+                                ) : null}
                                 <span className="text-base text-text-light">
                                   {plan.price?.yearly?.suffix}
                                 </span>
@@ -508,6 +520,12 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                         >
                           <span className="text-text-light">{plan.price?.monthly?.prefix}</span>
                           {plan.price?.monthly?.number}
+                          {plan.price?.monthly?.original_number ? (
+                            <span className="ml-3 align-middle text-lg text-gray line-through decoration-text-light/60 decoration-2">
+                              {plan.price?.monthly?.prefix}
+                              {plan.price.monthly.original_number}
+                            </span>
+                          ) : null}
                           <span className="text-base text-text-light">
                             {plan.price?.monthly?.suffix}
                           </span>
@@ -519,6 +537,12 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                         >
                           <span className="text-text-light">{plan.price?.yearly?.prefix}</span>
                           {plan.price?.yearly?.number}
+                          {plan.price?.yearly?.original_number ? (
+                            <span className="ml-3 align-middle text-lg text-gray line-through decoration-text-light/60 decoration-2">
+                              {plan.price?.yearly?.prefix}
+                              {plan.price.yearly.original_number}
+                            </span>
+                          ) : null}
                           <span className="text-base text-text-light">
                             {plan.price?.yearly?.suffix}
                           </span>

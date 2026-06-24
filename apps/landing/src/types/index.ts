@@ -120,11 +120,13 @@ export type PricingType = {
   price?: {
     monthly: {
       number: number;
+      original_number?: number;
       prefix?: string;
       suffix?: string;
     };
     yearly: {
       number: number;
+      original_number?: number;
       prefix?: string;
       suffix?: string;
     };

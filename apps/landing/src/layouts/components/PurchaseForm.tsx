@@ -185,6 +185,11 @@ export default function PurchaseForm() {
                         <span className="block font-medium text-text">{plan.name}</span>
                         <strong className="mt-3 block text-h3 font-light text-text">
                           ¥{plan.price}
+                          {plan.originalPrice ? (
+                            <span className="ml-3 align-middle text-base text-gray line-through decoration-text-light/60 decoration-2">
+                              ¥{plan.originalPrice}
+                            </span>
+                          ) : null}
                         </strong>
                         <small className="mt-2 block text-gray">{plan.desc}</small>
                       </button>
@@ -276,6 +281,11 @@ export default function PurchaseForm() {
                   <h3 className="mt-4 text-h4 font-medium">{selectedPlan.name}</h3>
                   <div className="mt-6 text-[64px] font-light leading-none text-text">
                     ¥{selectedPlan.price}
+                    {selectedPlan.originalPrice ? (
+                      <span className="ml-4 align-middle text-xl text-gray line-through decoration-text-light/60 decoration-2">
+                        ¥{selectedPlan.originalPrice}
+                      </span>
+                    ) : null}
                   </div>
                   <dl className="mt-8 flex flex-col gap-4">
                     <div className="flex justify-between gap-4 border-b border-border/6 pb-4">

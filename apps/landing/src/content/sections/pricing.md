@@ -55,10 +55,12 @@ pricing_plans:
     price:
       monthly:
         number: 19.9
+        original_number: 29.9
         prefix: ¥
         suffix: ""
       yearly:
         number: 19.9
+        original_number: 29.9
         prefix: ¥
         suffix: ""
     features:

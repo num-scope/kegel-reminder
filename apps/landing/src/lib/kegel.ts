@@ -36,12 +36,14 @@ export const purchasePlans = [
     id: "annual",
     name: "个人年度授权",
     price: "9.9",
+    originalPrice: undefined,
     desc: "适合先长期使用一年",
   },
   {
     id: "lifetime",
     name: "长期授权",
     price: "19.9",
+    originalPrice: "29.9",
     desc: "适合同一台电脑长期使用",
   },
 ] as const;

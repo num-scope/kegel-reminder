@@ -9,9 +9,9 @@ banner:
     enable: true
     label: Windows / macOS / Linux
     images:
-      - "/images/kegel/avatars/keyboard.svg"
-      - "/images/kegel/avatars/cat.svg"
-      - "/images/kegel/avatars/tea.svg"
+      - "/images/avatars/anime-1.svg"
+      - "/images/avatars/anime-2.svg"
+      - "/images/avatars/anime-3.svg"
   image: "/images/kegel/desktop-overlay-real.png"
   button_dark:
     enable: true
