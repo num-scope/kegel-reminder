@@ -1,4 +1,4 @@
-# 提肛了吗 License Admin Brand Spec
+# 肛了么 License Admin Brand Spec
 
 > 采集日期：2026-06-04
 > 资产来源：项目内 `src-tauri/icons/icon-source.svg`

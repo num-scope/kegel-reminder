@@ -46,7 +46,7 @@ fn get_config(state: State<'_, AppState>) -> AppConfig {
 /// 返回应用展示信息，关于页会使用这些运行时元数据
 fn get_app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
-        name: "提肛了吗".into(),
+        name: "肛了么".into(),
         version: app.package_info().version.to_string(),
     }
 }

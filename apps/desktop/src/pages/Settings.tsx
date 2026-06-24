@@ -118,10 +118,10 @@ const EMPTY_STATS: ReminderStats = {
 const REMINDER_TEMPLATES = [
   {
     id: "kegel",
-    label: "凯格尔提醒",
+    label: "肛了么",
     desc: "经典默认节奏，适合长期坐班使用",
     config: {
-      message: "该提肛了",
+      message: "该休息一下了",
       intervalSecs: 60 * 60,
       holdSecs: 60,
     },
@@ -1692,7 +1692,7 @@ export default function Settings() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
                         <h3 className="text-3xl font-semibold tracking-tight">
-                          {appInfo?.name || "提肛了吗"}
+                          {appInfo?.name || "肛了么"}
                         </h3>
                         <span className="rounded-full border bg-muted/30 px-3 py-1 text-xs font-medium text-muted-foreground">
                           v{appInfo?.version || "—"}

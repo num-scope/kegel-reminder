@@ -211,7 +211,7 @@ impl OverlayManager {
 /// 构建单个显示器上的覆盖窗口，显示前设置全屏与关闭拦截
 fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>) -> Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
-        .title("提肛了吗")
+        .title("肛了么")
         .decorations(false)
         .resizable(false)
         .maximizable(false)

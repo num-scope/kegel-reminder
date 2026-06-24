@@ -1,7 +1,7 @@
 [package]
 name = "kegel-reminder"
 version = "0.1.6"
-description = "提肛了吗 - 跨平台桌面提醒"
+description = "肛了么 - 跨平台桌面提醒"
 authors = ["kegel-reminder"]
 edition = "2021"
 rust-version = "1.95"

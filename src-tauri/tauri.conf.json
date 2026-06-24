@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "提肛了吗",
+        "title": "肛了么",
         "width": 1080,
         "height": 720,
         "minWidth": 720,
@@ -42,7 +42,7 @@
       "icons/icon.png"
     ],
     "category": "Utility",
-    "shortDescription": "桌面提肛提醒",
+    "shortDescription": "桌面久坐提醒",
     "longDescription": "定时全屏覆盖提醒、跨平台、可自定义提示与背景",
     "createUpdaterArtifacts": true
   },

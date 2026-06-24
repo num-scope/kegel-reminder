@@ -54,11 +54,11 @@ export function AppShell(props: {
             <section className="border-b border-white/10 px-5 py-6">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.055] ring-1 ring-white/10">
-                  <img src={logoMark} alt="提肛了吗" className="h-6 w-6" />
+                  <img src={logoMark} alt="肛了么" className="h-6 w-6" />
                 </span>
                 <div>
                   <div className="text-lg font-black tracking-[-0.04em]">License Center</div>
-                  <div className="mt-0.5 text-xs text-stone-400">提肛了吗授权后台</div>
+                  <div className="mt-0.5 text-xs text-stone-400">肛了么授权后台</div>
                 </div>
               </div>
             </section>
@@ -100,7 +100,7 @@ export function AppShell(props: {
             <header className="flex min-h-[76px] flex-col gap-3 border-b border-border/70 bg-card/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-7">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-stone-950 ring-1 ring-border lg:hidden">
-                  <img src={logoMark} alt="提肛了吗" className="h-5 w-5" />
+                  <img src={logoMark} alt="肛了么" className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 text-sm text-muted-foreground">
                   <b className="font-bold text-foreground">授权后台</b> /{" "}

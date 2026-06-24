@@ -7,7 +7,7 @@ features:
     content: 普通通知很容易被忽略，全屏倒计时会明确打断连续久坐，倒计时结束后自动退场。
     image: "/images/kegel/desktop-overlay-real.png"
   - title: 提醒内容完全自定义
-    content: 产品名叫凯格尔提醒，但提醒文字由你决定，也可以用于补水、拉伸、活动肩颈或眺望远处。
+    content: 产品名叫肛了么，但提醒文字由你决定，也可以用于补水、拉伸、活动肩颈或眺望远处。
     image: "/images/kegel/desktop-appearance-real.png"
   - title: 白名单自动跳过
     content: 命中会议、演示、剪辑等前台应用时自动跳过本轮提醒，减少关键场景误打扰。

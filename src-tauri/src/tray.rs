@@ -126,11 +126,11 @@ fn tray_menu(app: &AppHandle, cfg: &ConfigStore, active: bool) -> Result<Menu<ta
 
 fn tray_tooltip(paused: bool, lightweight: bool) -> &'static str {
     if lightweight {
-        "提肛了吗 · 轻量模式"
+        "肛了么 · 轻量模式"
     } else if paused {
-        "提肛了吗 · 已暂停"
+        "肛了么 · 已暂停"
     } else {
-        "提肛了吗"
+        "肛了么"
     }
 }
 

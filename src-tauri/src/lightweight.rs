@@ -137,7 +137,7 @@ fn show_or_recreate_main_window(
             WebviewWindowBuilder::from_config(&app, config).and_then(|builder| builder.build())
         } else {
             WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into()))
-                .title("提肛了吗")
+                .title("肛了么")
                 .inner_size(1080.0, 720.0)
                 .min_inner_size(720.0, 480.0)
                 .resizable(true)
