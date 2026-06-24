@@ -34,7 +34,7 @@ export interface AppConfig {
   screensaverImageFit: ScreensaverImageFit;
   /** 命中则跳过本轮提醒的进程名（小写，含或不含扩展名） */
   skipProcesses: string[];
-  /** 智能识别会议、演示、录屏或投屏场景并跳过本轮提醒 */
+  /** 智能识别会议、演示或录屏场景并跳过本轮提醒 */
   smartDndEnabled: boolean;
   /** 自动触发前提前发送系统通知的分钟数，0 表示关闭 */
   preNotifyMinutes: number;

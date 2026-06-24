@@ -11,21 +11,3 @@ pub fn send(app: &AppHandle, title: &str, body: &str) -> Result<(), String> {
         .show()
         .map_err(|e| e.to_string())
 }
-
-pub fn send_with_action<F>(
-    app: &AppHandle,
-    title: &str,
-    body: &str,
-    action_id: &str,
-    action_label: &str,
-    on_action: F,
-) -> Result<(), String>
-where
-    F: FnOnce() + Send + 'static,
-{
-    let _ = action_id;
-    let _ = action_label;
-    let _ = on_action;
-
-    send(app, title, body)
-}

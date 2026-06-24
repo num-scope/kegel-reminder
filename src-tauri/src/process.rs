@@ -60,10 +60,6 @@ pub fn should_skip(whitelist: &[String]) -> bool {
 
 /// 判断是否命中智能勿扰，命中时返回用于日志的原因
 pub fn smart_dnd_reason() -> Option<String> {
-    if let Some(reason) = display_casting_reason() {
-        return Some(reason.into());
-    }
-
     if let Ok(active) = active_win_pos_rs::get_active_window() {
         let active_name = normalize_name(&active.app_name);
         let active_file = active
@@ -78,23 +74,6 @@ pub fn smart_dnd_reason() -> Option<String> {
         }
     }
 
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn display_casting_reason() -> Option<&'static str> {
-    use core_graphics::display::CGDisplay;
-
-    let displays = CGDisplay::active_displays().ok()?;
-    let is_mirroring = displays.into_iter().any(|id| {
-        let display = CGDisplay::new(id);
-        display.is_in_mirror_set() || display.mirrors_display() != 0
-    });
-    is_mirroring.then_some("投屏中")
-}
-
-#[cfg(not(target_os = "macos"))]
-fn display_casting_reason() -> Option<&'static str> {
     None
 }
 

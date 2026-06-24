@@ -28,6 +28,8 @@ pub struct OverlayManager {
 struct Inner {
     /// 当前活跃的 overlay 窗口 label空表示无活跃 overlay
     labels: Vec<String>,
+    /// 已收到前端 ready 回调的 overlay 窗口 label
+    ready_labels: Vec<String>,
     /// 当前覆盖窗口 payload，供前端错过事件时主动拉取
     payload: Option<OverlayPayload>,
     /// 自增序列号，避免 label 复用导致的潜在冲突
@@ -53,14 +55,37 @@ impl OverlayManager {
     /// 前端内容准备好后再显示对应覆盖窗口，避免先露出黑屏
     pub fn show_ready(&self, app: &AppHandle, label: &str) {
         let should_focus = {
-            let g = self.inner.lock();
+            let mut g = self.inner.lock();
             if !g.labels.iter().any(|item| item.as_str() == label) {
                 return;
+            }
+            if !g.ready_labels.iter().any(|item| item.as_str() == label) {
+                g.ready_labels.push(label.to_string());
             }
             g.labels.first().is_some_and(|item| item.as_str() == label)
         };
         if let Some(w) = app.get_webview_window(label) {
             pin_overlay_window(&w, true, false, should_focus);
+        }
+    }
+
+    /// 前端 ready 回调异常时强制显示窗口，避免用户完全看不到提醒
+    fn force_show_pending(&self, app: &AppHandle, expected_labels: &[String]) {
+        let (labels, ready_labels) = {
+            let g = self.inner.lock();
+            if g.labels != expected_labels {
+                return;
+            }
+            (g.labels.clone(), g.ready_labels.clone())
+        };
+
+        for (idx, label) in labels.iter().enumerate() {
+            if ready_labels.iter().any(|item| item == label) {
+                continue;
+            }
+            if let Some(w) = app.get_webview_window(label) {
+                pin_overlay_window(&w, true, false, idx == 0);
+            }
         }
     }
 
@@ -143,6 +168,7 @@ impl OverlayManager {
         {
             let mut g = self.inner.lock();
             g.labels = labels.clone();
+            g.ready_labels.clear();
             g.payload = Some(payload.clone());
         }
 
@@ -152,6 +178,14 @@ impl OverlayManager {
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(120)).await;
             let _ = app2.emit("overlay:show", payload2);
+        });
+
+        let app_show = app.clone();
+        let show_manager = self.clone();
+        let expected_labels = labels.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(900)).await;
+            show_manager.force_show_pending(&app_show, &expected_labels);
         });
 
         if !preview {
@@ -171,7 +205,8 @@ impl OverlayManager {
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs(hold + 5)).await;
                 if let Some((license, stats_store)) = completion_stats {
-                    if license.is_entitled() {
+                    let still_active = me.current_payload().is_some_and(|payload| !payload.preview);
+                    if still_active && license.is_entitled() {
                         if let Ok(stats) = stats_store.record_completed() {
                             let _ = app3.emit("stats:changed", stats);
                         }
@@ -189,6 +224,7 @@ impl OverlayManager {
         let labels = {
             let mut g = self.inner.lock();
             g.payload = None;
+            g.ready_labels.clear();
             std::mem::take(&mut g.labels)
         };
         if labels.is_empty() {
@@ -210,7 +246,7 @@ impl OverlayManager {
 
 /// 构建单个显示器上的覆盖窗口，显示前设置全屏与关闭拦截
 fn build_overlay(app: &AppHandle, label: &str, monitor: Option<&tauri::Monitor>) -> Result<()> {
-    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::default())
+    let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("index.html".into()))
         .title("肛了么")
         .decorations(false)
         .resizable(false)

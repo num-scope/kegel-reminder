@@ -1547,7 +1547,7 @@ export default function Settings() {
                     <div>
                       <Label htmlFor="smart-dnd">智能勿扰</Label>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        会议、演示、录屏或投屏时自动跳过本轮提醒
+                        会议、演示或录屏时自动跳过本轮提醒
                       </p>
                     </div>
                     <Switch
