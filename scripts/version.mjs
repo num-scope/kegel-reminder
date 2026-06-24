@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const files = {
   packageJson: "package.json",
+  landingPackageJson: "apps/landing/package.json",
   tauriConfig: "src-tauri/tauri.conf.json",
   cargoToml: "src-tauri/Cargo.toml",
 };
@@ -39,6 +40,7 @@ async function readJson(path) {
 
 async function readVersions() {
   const packageJson = await readJson(files.packageJson);
+  const landingPackageJson = await readJson(files.landingPackageJson);
   const tauriConfig = await readJson(files.tauriConfig);
   const cargoToml = await readFile(files.cargoToml, "utf8");
   const cargoMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
@@ -47,6 +49,7 @@ async function readVersions() {
   }
   return {
     [files.packageJson]: packageJson.version,
+    [files.landingPackageJson]: landingPackageJson.version,
     [files.tauriConfig]: tauriConfig.version,
     [files.cargoToml]: cargoMatch[1],
   };
@@ -94,6 +97,10 @@ async function setVersion(version) {
   const packageJson = await readJson(files.packageJson);
   packageJson.version = version;
   await writeFile(files.packageJson, `${JSON.stringify(packageJson, null, 2)}\n`);
+
+  const landingPackageJson = await readJson(files.landingPackageJson);
+  landingPackageJson.version = version;
+  await writeFile(files.landingPackageJson, `${JSON.stringify(landingPackageJson, null, 2)}\n`);
 
   const tauriConfig = await readJson(files.tauriConfig);
   tauriConfig.version = version;

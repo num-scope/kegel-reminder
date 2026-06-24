@@ -165,6 +165,7 @@ Cloudflare Pages Function 需要配置：
 项目版本号由脚本同步到：
 
 - `package.json`
+- `apps/landing/package.json`
 - `src-tauri/tauri.conf.json`
 - `src-tauri/Cargo.toml`
 
