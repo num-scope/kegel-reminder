@@ -1,15 +1,16 @@
 name: Build Release
 
 on:
-  push:
-    tags:
-      - "v*"
+  repository_dispatch:
+    types:
+      - build-release
 
 permissions:
-  contents: read
+  actions: read
+  contents: write
 
 concurrency:
-  group: build-release-${{ github.ref }}
+  group: build-release-${{ github.event.client_payload.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -56,12 +57,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.client_payload.tag }}
 
       - name: Resolve release context
         id: release-context
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.client_payload.tag }}
         run: |
-          TAG_NAME="${GITHUB_REF_NAME}"
+          : "${RELEASE_TAG:?Missing release tag}"
+          TAG_NAME="${RELEASE_TAG#refs/tags/}"
+          case "$TAG_NAME" in
+            v*) ;;
+            *) TAG_NAME="v$TAG_NAME" ;;
+          esac
           VERSION="${TAG_NAME#v}"
           : "${VERSION:?Missing release version}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -179,3 +189,86 @@ jobs:
           path: ${{ steps.artifact-paths.outputs.paths }}
           if-no-files-found: error
           retention-days: 1
+
+
+  upload:
+    name: Upload to R2
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.context.outputs.tag_name }}
+      build_head_sha: ${{ steps.context.outputs.build_head_sha }}
+    steps:
+      - name: Resolve release context
+        id: context
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          : "${RELEASE_TAG:?Missing release tag}"
+          TAG_NAME="${RELEASE_TAG#refs/tags/}"
+          case "$TAG_NAME" in
+            v*) ;;
+            *) TAG_NAME="v$TAG_NAME" ;;
+          esac
+          BUILD_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG_NAME" --jq .sha 2>/dev/null || true)"
+          : "${TAG_NAME:?Missing release tag}"
+          : "${BUILD_HEAD_SHA:?Missing build head sha}"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_head_sha=$BUILD_HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir artifacts
+
+      - name: Prepare release metadata
+        env:
+          TAG_NAME: ${{ steps.context.outputs.tag_name }}
+          PUBLIC_URL: ${{ secrets.CLOUDFLARE_R2_PUBLIC_URL }}
+        run: node scripts/prepare-release-upload.mjs
+
+      - name: Upload release assets to R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: true
+        run: |
+          : "${R2_ACCOUNT_ID:?Missing CLOUDFLARE_R2_ACCOUNT_ID secret}"
+          : "${R2_BUCKET:?Missing CLOUDFLARE_R2_BUCKET secret}"
+          : "${AWS_ACCESS_KEY_ID:?Missing CLOUDFLARE_R2_ACCESS_KEY_ID secret}"
+          : "${AWS_SECRET_ACCESS_KEY:?Missing CLOUDFLARE_R2_SECRET_ACCESS_KEY secret}"
+          aws s3 cp release-upload "s3://${R2_BUCKET}" \
+            --recursive \
+            --no-progress \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+  release:
+    name: Create GitHub Release
+    needs: upload
+    runs-on: ubuntu-latest
+    env:
+      TAG_NAME: ${{ needs.upload.outputs.tag_name }}
+      BUILD_HEAD_SHA: ${{ needs.upload.outputs.build_head_sha }}
+    steps:
+      - name: Create release record
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          : "${TAG_NAME:?Missing release tag}"
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG_NAME already exists"
+          else
+            gh release create "$TAG_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$BUILD_HEAD_SHA" \
+              --title "$TAG_NAME" \
+              --generate-notes
+          fi
