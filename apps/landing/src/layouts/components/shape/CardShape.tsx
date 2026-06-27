@@ -38,8 +38,8 @@ const CardShape = ({ children }: { children: React.ReactNode }) => {
             y2="153"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor="#D9820B" />
-            <stop offset="1" stopColor="#F5A623" />
+            <stop stopColor="#F2EEE3" />
+            <stop offset="1" stopColor="#6FE7D2" />
           </linearGradient>
         </defs>
       </svg>
@@ -77,8 +77,8 @@ const CardShape = ({ children }: { children: React.ReactNode }) => {
             y2="366"
             gradientUnits="userSpaceOnUse"
           >
-            <stop stopColor={primaryColor ? primaryColor : "#D9820B"} />
-            <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"} />
+            <stop stopColor={primaryColor ? primaryColor : "#F2EEE3"} />
+            <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#6FE7D2"} />
           </linearGradient>
         </defs>
       </svg>

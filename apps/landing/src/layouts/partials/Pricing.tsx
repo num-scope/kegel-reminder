@@ -7,6 +7,7 @@ import {
   staggerContainerVariants,
   staggerItemVariants,
 } from "@/lib/animations";
+import ParticleField from "@/components/ParticleField";
 
 interface PageData {
   notFound?: boolean;
@@ -111,9 +112,10 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
 
   return (
     enable && (
-      <section id="pricing" className="text-left">
+      <section id="pricing" className="relative overflow-hidden text-left">
+        <ParticleField density="soft" />
         {isHome ? (
-          <div className="main-container">
+          <div className="main-container relative z-1">
             <div className="container">
               <div className="container-padding-y container-padding-x">
                 <div className="text-center mb-14">
@@ -150,7 +152,7 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                       <motion.button
                         role="tab"
                         aria-selected={!isYearly}
-                        className={`px-6 py-2.5 rounded-full relative z-10 cursor-pointer text-text `}
+                        className={`px-6 py-2.5 rounded-full relative z-10 cursor-pointer ${!isYearly ? "text-text-dark" : "text-text"}`}
                         onClick={() => setIsYearly(false)}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
@@ -160,13 +162,13 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                       <motion.button
                         role="tab"
                         aria-selected={isYearly}
-                        className={`px-6 py-2 rounded-full relative z-10 cursor-pointer text-light`}
+                        className={`px-6 py-2 rounded-full relative z-10 cursor-pointer ${isYearly ? "text-text-dark" : "text-text"}`}
                         onClick={() => setIsYearly(true)}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >
                         Yearly{" "}
-                        <span className={`${!isYearly ? "gradient-text-primary" : ""}`}>
+                        <span className={`${!isYearly ? "text-gray" : "text-text-dark"}`}>
                           ({offer_yearly})
                         </span>
                       </motion.button>
@@ -281,8 +283,8 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                                     y2="40"
                                     gradientUnits="userSpaceOnUse"
                                   >
-                                    <stop stopColor="#D9820B" />
-                                    <stop offset="1" stopColor="#F5A623" />
+                                    <stop stopColor="#F2EEE3" />
+                                    <stop offset="1" stopColor="#6FE7D2" />
                                   </linearGradient>
                                 </defs>
                               </svg>
@@ -343,7 +345,7 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                             {plan.button?.enable && (
                               <a
                                 href={plan.button.link}
-                                className={`btn ${plan.highlighted ? "btn-primary" : "bg-gradient-dark"} w-full mt-7.5 text-center font-medium py-3.5 text-text border border-border/6`}
+                                className={`btn ${plan.highlighted ? "btn-primary text-text-dark" : "btn-dark text-text"} w-full mt-7.5 text-center font-medium py-3.5 border border-border/6`}
                               >
                                 {plan.button.label}
                               </a>
@@ -358,7 +360,7 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-y-14">
+          <div className="relative z-1 flex flex-col gap-y-14">
             <motion.div
               initial="hidden"
               whileInView="visible"
@@ -380,7 +382,7 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
               <motion.button
                 role="tab"
                 aria-selected={!isYearly}
-                className={`px-6 py-2.5 rounded-full relative z-10 cursor-pointer text-text `}
+                className={`px-6 py-2.5 rounded-full relative z-10 cursor-pointer ${!isYearly ? "text-text-dark" : "text-text"}`}
                 onClick={() => setIsYearly(false)}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -390,13 +392,13 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
               <motion.button
                 role="tab"
                 aria-selected={isYearly}
-                className={`px-6 py-2 rounded-full relative z-10 cursor-pointer text-light`}
+                className={`px-6 py-2 rounded-full relative z-10 cursor-pointer ${isYearly ? "text-text-dark" : "text-text"}`}
                 onClick={() => setIsYearly(true)}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
                 Yearly{" "}
-                <span className={`${!isYearly ? "gradient-text-primary" : ""}`}>
+                <span className={`${!isYearly ? "text-gray" : "text-text-dark"}`}>
                   ({offer_yearly})
                 </span>
               </motion.button>
@@ -505,8 +507,8 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                               y2="40"
                               gradientUnits="userSpaceOnUse"
                             >
-                              <stop stopColor="#D9820B" />
-                              <stop offset="1" stopColor="#F5A623" />
+                              <stop stopColor="#F2EEE3" />
+                              <stop offset="1" stopColor="#6FE7D2" />
                             </linearGradient>
                           </defs>
                         </svg>
@@ -563,7 +565,7 @@ const Pricing = ({ data, isHome = true }: { data: PageData; isHome?: boolean }) 
                       {plan.button?.enable && (
                         <a
                           href={plan.button.link}
-                          className={`btn ${plan.highlighted ? "btn-primary" : "bg-gradient-dark"} w-full mt-7.5 text-center font-medium py-3.5 text-text border border-border/6`}
+                          className={`btn ${plan.highlighted ? "btn-primary text-text-dark" : "btn-dark text-text"} w-full mt-7.5 text-center font-medium py-3.5 border border-border/6`}
                         >
                           {plan.button.label}
                         </a>

@@ -1,5 +1,12 @@
 .header {
-  @apply bg-body/80 backdrop-blur-md py-5 border-b border-border/6;
+  @apply py-5 border-b backdrop-blur-xl;
+  background:
+    linear-gradient(180deg, rgba(2, 3, 10, 0.9) 0%, rgba(4, 7, 17, 0.74) 100%),
+    radial-gradient(circle at 50% 0%, rgba(111, 231, 210, 0.09), transparent 34rem);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 48px rgba(0, 0, 0, 0.18);
 }
 
 /* navbar items */
@@ -14,16 +21,49 @@
   }
 }
 
+.header .btn-primary {
+  border-color: rgba(255, 255, 255, 0.9);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(242, 242, 236, 1) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 14px 36px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(242, 238, 227, 0.16);
+}
+
+.header .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 18px 44px rgba(0, 0, 0, 0.26),
+    0 0 0 1px rgba(242, 238, 227, 0.2);
+}
+
 .navbar-nav {
-  @apply text-center xl:text-left xl:border xl:border-border/6 xl:rounded-full xl:pl-4;
+  @apply text-center xl:text-left xl:border xl:rounded-full xl:px-3;
+  border-color: rgba(255, 255, 255, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.025) 100%),
+    rgba(5, 8, 18, 0.54);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 16px 42px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 
 .nav-link {
-  @apply text-gray hover:text-primary   block p-3 cursor-pointer font-medium transition xl:px-2 xl:py-3;
+  @apply block p-3 cursor-pointer font-medium transition xl:px-3 xl:py-3;
+  color: rgba(202, 210, 238, 0.72);
 }
 
 .nav-link.active {
-  @apply text-primary;
+  color: #ffffff;
+  text-shadow: 0 0 22px rgba(111, 231, 210, 0.18);
+}
+
+.nav-link:hover {
+  color: #f2eee3;
 }
 
 .nav-dropdown {
@@ -35,7 +75,13 @@
 }
 
 .nav-dropdown-list {
-  @apply bg-body z-10 min-w-45 rounded p-4 shadow-sm;
+  @apply z-10 min-w-45 rounded p-4;
+  background: rgba(4, 7, 17, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 70px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(20px) saturate(130%);
 }
 
 .nav-dropdown-item {
@@ -43,15 +89,24 @@
 }
 
 .nav-dropdown-link {
-  @apply text-gray hover:text-primary block py-1 font-medium transition;
+  @apply block py-1 font-medium transition;
+  color: rgba(202, 210, 238, 0.74);
 }
 
 .nav-dropdown-link.active {
-  @apply text-primary;
+  color: #ffffff;
+}
+
+.nav-dropdown-link:hover {
+  color: #f2eee3;
 }
 
 .nav-mega-menu {
-  @apply bg-card border border-border/6  w-full rounded-3xl p-4;
+  @apply border w-full rounded-3xl p-4;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%),
+    rgba(5, 8, 18, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .nav-mega-grid {
@@ -75,15 +130,23 @@
 }
 
 .nav-mega-link {
-  @apply hover:bg-light/10 border-border/10 flex items-center gap-3 rounded-[20px] border-0 p-0 transition xl:border py-2 xl:p-1.5;
+  @apply flex items-center gap-3 rounded-[20px] border-0 p-0 transition xl:border py-2 xl:p-1.5;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .nav-mega-link.active {
-  @apply bg-light/10;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nav-mega-link:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.13);
 }
 
 .nav-mega-icon-wrap {
-  @apply from-primary/35 to-secondary/10 border-border/10 bg-card relative hidden h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-linear-to-b xl:flex;
+  @apply relative hidden h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-linear-to-b xl:flex;
+  background: linear-gradient(180deg, rgba(242, 238, 227, 0.12) 0%, rgba(111, 231, 210, 0.1) 100%);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .nav-mega-icon {
@@ -107,11 +170,15 @@
 }
 
 .nav-mega-legal-link {
-  @apply hover:text-primary text-text flex items-center gap-3 text-base leading-6 font-semibold transition py-1;
+  @apply text-text flex items-center gap-3 text-base leading-6 font-semibold transition py-1;
 }
 
 .nav-mega-legal-link.active {
-  @apply text-primary;
+  color: #ffffff;
+}
+
+.nav-mega-legal-link:hover {
+  color: #f2eee3;
 }
 
 .nav-mega-legal-icon {

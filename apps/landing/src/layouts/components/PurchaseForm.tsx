@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   contactUrl,
   emptyPurchaseForm,
@@ -50,15 +51,22 @@ function PaymentDialog({
   onClose: () => void;
   planName: string;
 }) {
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-6">
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] grid place-items-center p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${method.label}收款码`}
+    >
       <button
         className="absolute inset-0 bg-body/80 backdrop-blur-xl"
         type="button"
         aria-label="关闭收款码"
         onClick={onClose}
       />
-      <div className="relative z-1 w-full max-w-md rounded-3xl border border-border/10 bg-card p-8 text-center shadow-2xl">
+      <div className="relative z-[10000] w-full max-w-md rounded-3xl border border-border/10 bg-card p-8 text-center shadow-2xl">
         <button
           className="absolute right-4 top-4 size-9 rounded-full border border-border/10 bg-gradient-dark text-text"
           type="button"
@@ -81,7 +89,8 @@ function PaymentDialog({
           扫码付款后，填写邮箱、机器码并复制给我们核对，您也可以选择稍后付款。
         </p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -155,7 +164,7 @@ export default function PurchaseForm() {
               >
                 <div className="rounded-3xl border border-border/6 bg-card p-7.5">
                   <div className="mb-8 flex items-start gap-4">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text-dark">
                       01
                     </span>
                     <div>
@@ -197,7 +206,7 @@ export default function PurchaseForm() {
                   </div>
 
                   <div className="mb-8 mt-12 flex items-start gap-4">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text-dark">
                       03
                     </span>
                     <div>
@@ -305,7 +314,7 @@ export default function PurchaseForm() {
 
                   <div className="mt-8 border-t border-border/6 pt-8">
                     <div className="mb-5 flex items-start gap-4">
-                      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text">
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-button font-semibold text-text-dark">
                         02
                       </span>
                       <div>

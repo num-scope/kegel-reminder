@@ -1,4 +1,5 @@
 import ImageFallback from "@/helpers/ImageFallback";
+import ParticleField from "@/components/ParticleField";
 import type { Button } from "@/types/index";
 import { motion } from "motion/react";
 import { useState } from "react";
@@ -35,7 +36,7 @@ const Integration = ({ data }: { data: PageData }) => {
 
   return (
     <section className="overflow-hidden relative">
-      <div className="main-container">
+      <div className="main-container relative z-1">
         <div className="container">
           <div className="pt-30 pb-10 container-padding-x relative overflow-hidden">
             <motion.div
@@ -43,6 +44,7 @@ const Integration = ({ data }: { data: PageData }) => {
               whileInView="visible"
               viewport={{ once: true, margin: "0px", amount: 0.05 }}
               variants={sectionHeaderVariants}
+              className="relative z-1"
             >
               <div className="text-center mb-14">
                 {badge && (
@@ -56,7 +58,9 @@ const Integration = ({ data }: { data: PageData }) => {
               </div>
             </motion.div>
 
-            <div className="relative h-120 sm:h-[550px] flex justify-center items-end mt-8 overflow-hidden">
+            <div className="relative z-1 h-120 sm:h-[550px] flex justify-center items-end mt-8 overflow-hidden">
+              <ParticleField density="rich" className="particle-field--orbit" />
+
               {/* Main Circle Area */}
               <motion.div
                 onViewportEnter={() => {
@@ -65,7 +69,7 @@ const Integration = ({ data }: { data: PageData }) => {
                   }
                 }}
                 viewport={{ once: true, amount: 0.1 }}
-                className={`absolute top-[80px] w-[900px] h-[900px] lg:w-[1370px] lg:h-[1370px] ${
+                className={`absolute z-10 top-[80px] w-[900px] h-[900px] lg:w-[1370px] lg:h-[1370px] ${
                   shouldSpin ? "animate-[spin_60s_linear_infinite]" : ""
                 }`}
               >
@@ -231,8 +235,8 @@ const Integration = ({ data }: { data: PageData }) => {
               y2="749"
               gradientUnits="userSpaceOnUse"
             >
-              <stop stopColor="#D9820B" />
-              <stop offset="1" stopColor="#F5A623" />
+              <stop stopColor="#F2EEE3" />
+              <stop offset="1" stopColor="#6FE7D2" />
             </linearGradient>
           </defs>
         </svg>

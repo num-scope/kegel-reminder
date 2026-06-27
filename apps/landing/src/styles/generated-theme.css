@@ -6,19 +6,19 @@
 
 @theme {
   /* === Colors === */
-  --color-primary: #d9820b;
-  --color-secondary: #f5a623;
-  --color-primary-dark: #211306;
-  --color-body: #0f0a06;
+  --color-primary: #f2eee3;
+  --color-secondary: #6fe7d2;
+  --color-primary-dark: #05060f;
+  --color-body: #02030a;
   --color-border: #ffffff;
-  --color-light: #fff;
-  --color-gray: #bfaf9a;
-  --color-dark: #121212;
-  --color-dark-gray: #251e16;
-  --color-card: #171008;
-  --color-text: #ffffff;
-  --color-text-dark: #040404;
-  --color-text-light: #f7f7f7;
+  --color-light: #f2eee3;
+  --color-gray: #8c96aa;
+  --color-dark: #070a16;
+  --color-dark-gray: #101524;
+  --color-card: #080d19;
+  --color-text: #f2eee3;
+  --color-text-dark: #090b16;
+  --color-text-light: #a7aec0;
 
   /* === Font Families === */
   --font-primary: Inter, sans-serif;

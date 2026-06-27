@@ -34,7 +34,11 @@
 }
 
 .social-icons li a svg {
-  @apply h-6 w-6 hover:text-primary  transition-colors duration-200;
+  @apply h-6 w-6 transition-colors duration-200;
+}
+
+.social-icons li a:hover svg {
+  color: #f2eee3;
 }
 
 /* notice */
@@ -188,9 +192,17 @@
   @apply gradient-text-hero;
 }
 /* footer-title */
+footer {
+  background: #02030a;
+}
+
+footer a:hover {
+  color: #f2eee3 !important;
+}
+
 .footer-title {
   @apply uppercase text-[16vw] sm:text-[100px] md:text-[150px] lg:text-[200px] xl:text-[250px] whitespace-nowrap overflow-hidden text-center;
-  background: linear-gradient(0deg, #0f0a06 23.53%, rgba(255, 255, 255, 0.1) 100%);
+  background: linear-gradient(0deg, #02030a 18%, rgba(242, 238, 227, 0.1) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -198,6 +210,139 @@
 }
 
 /* pricing */
+
+.particle-field {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.particle-field__glow {
+  position: absolute;
+  left: 50%;
+  bottom: -22%;
+  width: min(760px, 80vw);
+  height: 260px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(242, 238, 227, 0.18), transparent 58%),
+    radial-gradient(ellipse at 60% 100%, rgba(111, 231, 210, 0.18), transparent 62%);
+  filter: blur(10px);
+  opacity: 0.72;
+}
+
+.particle-field__dot {
+  position: absolute;
+  left: var(--particle-x);
+  top: var(--particle-y);
+  width: var(--particle-size);
+  height: var(--particle-size);
+  border-radius: 9999px;
+  background: #f2eee3;
+  box-shadow: 0 0 14px rgba(111, 231, 210, 0.36);
+  opacity: 0;
+  animation:
+    particle-float var(--particle-duration) ease-in-out var(--particle-delay) infinite,
+    particle-twinkle calc(var(--particle-duration) * 0.72) ease-in-out var(--particle-delay) infinite;
+}
+
+.particle-field__dot:nth-of-type(3n) {
+  background: #6fe7d2;
+}
+
+.particle-field__dot:nth-of-type(4n) {
+  background: #2f5f58;
+}
+
+.particle-field__ring {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(242, 238, 227, 0.28);
+  border-radius: 9999px;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: particle-ring 5.2s ease-out infinite;
+}
+
+.particle-field__ring--two {
+  left: 28%;
+  bottom: 18%;
+  border-color: rgba(111, 231, 210, 0.24);
+  animation-delay: 2s;
+}
+
+.particle-field--orbit {
+  inset: 2% 0 0;
+  z-index: 0;
+  opacity: 0.95;
+  mask-image: radial-gradient(ellipse at 50% 62%, #000 0%, #000 58%, transparent 88%);
+}
+
+.particle-field--orbit .particle-field__glow {
+  bottom: -16%;
+  width: min(980px, 96vw);
+  height: 360px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(242, 238, 227, 0.22), transparent 54%),
+    radial-gradient(ellipse at 48% 82%, rgba(111, 231, 210, 0.28), transparent 62%),
+    radial-gradient(ellipse at 66% 88%, rgba(31, 54, 48, 0.5), transparent 66%);
+  opacity: 0.9;
+}
+
+.particle-field--orbit .particle-field__dot {
+  box-shadow:
+    0 0 10px rgba(242, 238, 227, 0.32),
+    0 0 22px rgba(111, 231, 210, 0.42);
+}
+
+.particle-field--orbit .particle-field__ring {
+  bottom: 22%;
+  border-color: rgba(242, 238, 227, 0.34);
+  animation-duration: 4.6s;
+}
+
+.particle-field--orbit .particle-field__ring--two {
+  left: 68%;
+  bottom: 30%;
+  border-color: rgba(111, 231, 210, 0.34);
+}
+
+@keyframes particle-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, calc(var(--particle-rise) * -1), 0);
+  }
+}
+
+@keyframes particle-twinkle {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes particle-ring {
+  0% {
+    opacity: 0.42;
+    width: 8px;
+    height: 8px;
+  }
+  100% {
+    opacity: 0;
+    width: 96px;
+    height: 96px;
+  }
+}
 
 .price-tag.active {
   position: relative;

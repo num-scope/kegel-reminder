@@ -129,8 +129,8 @@ interface PricingTableProps {
 }
 
 export default function PricingTable({ data }: PricingTableProps) {
-  const primaryColor = theme?.colors?.default?.theme_color?.primary || "#D9820B";
-  const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#F5A623";
+  const primaryColor = theme?.colors?.default?.theme_color?.primary || "#F2EEE3";
+  const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#6FE7D2";
 
   const plans = data?.plans || [];
   const features = data?.features || [];

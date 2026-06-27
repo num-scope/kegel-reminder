@@ -1,4 +1,5 @@
 import Counter from "./Counter";
+import ParticleField from "./ParticleField";
 
 import theme from "@/config/theme.json";
 import { motion } from "motion/react";
@@ -26,8 +27,9 @@ const Statistics = ({ data }: { data: PageData }) => {
 
   return (
     data.frontmatter.enable && (
-      <section>
-        <div className="main-container">
+      <section className="relative overflow-hidden">
+        <ParticleField density="soft" />
+        <div className="main-container relative z-1">
           <div className="container">
             <motion.div
               initial="hidden"
@@ -97,8 +99,8 @@ const Statistics = ({ data }: { data: PageData }) => {
                         y2="320"
                         gradientUnits="userSpaceOnUse"
                       >
-                        <stop stopColor={primaryColor ? primaryColor : "#D9820B"} />
-                        <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#F5A623"} />
+                        <stop stopColor={primaryColor ? primaryColor : "#F2EEE3"} />
+                        <stop offset="1" stopColor={secondaryColor ? secondaryColor : "#6FE7D2"} />
                       </linearGradient>
                     </defs>
                   </svg>

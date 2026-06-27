@@ -7,8 +7,8 @@ interface Props {
 }
 const { data } = Astro.props;
 const { badge, title, features } = data.frontmatter;
-const primaryColor = theme?.colors?.default?.theme_color?.primary || "#D9820B";
-const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#F5A623";
+const primaryColor = theme?.colors?.default?.theme_color?.primary || "#F2EEE3";
+const secondaryColor = theme?.colors?.default?.theme_color?.secondary || "#6FE7D2";
 const uid = `kf-${Math.random().toString(36).slice(2, 8)}`;
 ---
 

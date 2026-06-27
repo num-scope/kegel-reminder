@@ -5,7 +5,7 @@
   "description": "肛了么 - Astro landing site based on PowerAI Astro",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"node scripts/themeGenerator.js --watch\" \"astro dev --host 127.0.0.1 --port 17879\"",
+    "dev": "node scripts/dev.mjs",
     "build": "node scripts/themeGenerator.js && node scripts/jsonGenerator.js && astro build",
     "preview": "astro preview --host 127.0.0.1 --port 17879",
     "check": "astro check"

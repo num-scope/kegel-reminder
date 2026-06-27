@@ -11,6 +11,7 @@ import {
   type Platform,
   type ReleaseManifest,
 } from "@/lib/kegel";
+import ParticleField from "@/components/ParticleField";
 
 type ReleaseManifestState = {
   manifest: ReleaseManifest | null;
@@ -66,8 +67,9 @@ export default function Download() {
   }, []);
 
   return (
-    <section id="download">
-      <div className="main-container">
+    <section id="download" className="relative overflow-hidden">
+      <ParticleField density="soft" />
+      <div className="main-container relative z-1">
         <div className="container">
           <div className="container-padding-y container-padding-x">
             <div className="mb-14 text-center">

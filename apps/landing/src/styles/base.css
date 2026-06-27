@@ -5,6 +5,12 @@ html {
 
 body {
   @apply bg-body text-base  font-primary font-normal leading-relaxed text-text-light;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(111, 231, 210, 0.08), transparent 34rem),
+    radial-gradient(ellipse at 15% 22%, rgba(85, 68, 122, 0.16), transparent 42rem),
+    radial-gradient(ellipse at 82% 92%, rgba(18, 69, 62, 0.18), transparent 52%),
+    linear-gradient(180deg, #02030a 0%, #040711 46%, #070b16 100%);
+  background-attachment: fixed;
 }
 
 h1,

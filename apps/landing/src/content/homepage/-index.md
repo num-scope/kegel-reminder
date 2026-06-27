@@ -1,12 +1,12 @@
 ---
 banner:
   title: |
-    让每一次久坐
+    让每一次
     <br/>
-    <mark>都有结束点</mark>
+    <mark>「久坐」都有结束点</mark>
   content: "肛了么是一款面向长期电脑工作者的 PC 桌面提醒应用。它用明确的全屏倒计时提醒中断久坐，提醒文字、工作时段、倒计时和白名单都可以按你的桌面节奏配置"
   badge:
-    enable: true
+    enable: false
     label: Windows / macOS / Linux
     images:
       - "/images/avatars/anime-1.svg"

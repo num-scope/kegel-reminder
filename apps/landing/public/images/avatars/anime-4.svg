@@ -16,7 +16,7 @@
   <g clip-path="url(#clip-a4)">
     <circle cx="54" cy="58" r="34" fill="#fff8ea" opacity=".35"/>
     <circle cx="210" cy="180" r="58" fill="#6b3b10" opacity=".12"/>
-    <g fill="#d9820b" opacity=".85"><circle cx="198" cy="68" r="7"/><circle cx="211" cy="68" r="7"/><circle cx="204" cy="57" r="7"/><circle cx="204" cy="79" r="7"/><circle cx="204" cy="68" r="5" fill="#fff4df"/></g>
+    <g fill="#f7f7f7" opacity=".85"><circle cx="198" cy="68" r="7"/><circle cx="211" cy="68" r="7"/><circle cx="204" cy="57" r="7"/><circle cx="204" cy="79" r="7"/><circle cx="204" cy="68" r="5" fill="#fff4df"/></g>
     <path d="M58 252c7-54 37-82 70-82s63 28 70 82H58z" fill="#32251d"/>
     <path d="M89 192c14 21 64 21 78 0-9-12-23-20-39-20s-30 8-39 20z" fill="#fff5e6" opacity=".88"/>
     <path d="M94 82c-17 16-24 50-13 76 11 27 30 42 47 42s36-15 47-42c11-26 4-60-13-76-17-17-51-17-68 0z" fill="#ffdfc7"/>
