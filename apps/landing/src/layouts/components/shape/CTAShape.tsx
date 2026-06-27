@@ -44,7 +44,7 @@ const CTAShape = () => {
       rise: Math.round(70 + r() * 55),
       color: cols[i % cols.length],
     }));
-  }, [primaryColor, secondaryColor]);
+  }, []);
 
   return (
     <svg

@@ -245,7 +245,8 @@ footer a:hover {
   opacity: 0;
   animation:
     particle-float var(--particle-duration) ease-in-out var(--particle-delay) infinite,
-    particle-twinkle calc(var(--particle-duration) * 0.72) ease-in-out var(--particle-delay) infinite;
+    particle-twinkle calc(var(--particle-duration) * 0.72) ease-in-out var(--particle-delay)
+      infinite;
 }
 
 .particle-field__dot:nth-of-type(3n) {

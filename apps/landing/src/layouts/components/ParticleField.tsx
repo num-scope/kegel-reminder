@@ -36,10 +36,7 @@ const particleSeeds = [
   [96, 88, 1.3, 8.6, 3.3, 108],
 ];
 
-export default function ParticleField({
-  className = "",
-  density = "medium",
-}: ParticleFieldProps) {
+export default function ParticleField({ className = "", density = "medium" }: ParticleFieldProps) {
   const particles =
     density === "soft"
       ? particleSeeds.slice(0, 10)
