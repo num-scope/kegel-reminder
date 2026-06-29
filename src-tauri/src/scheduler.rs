@@ -37,6 +37,7 @@ pub struct SchedulerHandle {
 struct State {
     next_fire_at: Instant,
     paused_remaining: Option<Duration>,
+    waiting_for_working_window: bool,
     pre_notice_sent: bool,
     pre_notice_retry_at: Option<Instant>,
 }
@@ -87,13 +88,12 @@ pub fn spawn(
 ) -> SchedulerHandle {
     let (tx, mut rx) = mpsc::unbounded_channel::<Cmd>();
     let initial_cfg = cfg_store.get();
+    let (initial_delay, initial_waiting_for_working_window) =
+        delay_until_next_fire(&initial_cfg, initial_cfg.interval_secs);
     let state = Arc::new(Mutex::new(State {
-        next_fire_at: Instant::now()
-            + Duration::from_secs(delay_until_next_fire(
-                &initial_cfg,
-                initial_cfg.interval_secs,
-            )),
+        next_fire_at: Instant::now() + Duration::from_secs(initial_delay),
         paused_remaining: None,
+        waiting_for_working_window: initial_waiting_for_working_window,
         pre_notice_sent: false,
         pre_notice_retry_at: None,
     }));
@@ -132,11 +132,7 @@ pub fn spawn(
                 Some(Cmd::Shutdown) => break,
                 Some(Cmd::Reload) => {
                     let cfg = cfg_store.get();
-                    set_next_fire(
-                        &state,
-                        Instant::now()
-                            + Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs)),
-                    );
+                    schedule_next_fire(&state, &cfg, cfg.interval_secs);
                     continue;
                 }
                 Some(Cmd::Pause) => {
@@ -151,13 +147,18 @@ pub fn spawn(
                 }
                 Some(Cmd::Resume) => {
                     let cfg = cfg_store.get();
-                    let remaining = {
+                    let (remaining, waiting_for_working_window) = {
                         let mut g = state.lock();
-                        g.paused_remaining.take()
+                        (g.paused_remaining.take(), g.waiting_for_working_window)
                     };
-                    let delay = remaining.unwrap_or_else(|| {
-                        Duration::from_secs(delay_until_next_fire(&cfg, cfg.interval_secs))
-                    });
+                    if waiting_for_working_window && cfg.seconds_until_working_window().is_none() {
+                        schedule_next_fire(&state, &cfg, cfg.interval_secs);
+                        continue;
+                    }
+                    let Some(delay) = remaining else {
+                        schedule_next_fire(&state, &cfg, cfg.interval_secs);
+                        continue;
+                    };
                     let mut g = state.lock();
                     g.next_fire_at = Instant::now() + delay;
                     g.pre_notice_retry_at = None;
@@ -188,8 +189,15 @@ pub fn spawn(
                         continue;
                     }
                     let now = Instant::now();
-                    let ready = state.lock().next_fire_at <= now;
+                    let (ready, waiting_for_working_window) = {
+                        let g = state.lock();
+                        (g.next_fire_at <= now, g.waiting_for_working_window)
+                    };
                     if ready {
+                        if waiting_for_working_window {
+                            schedule_next_fire(&state, &cfg, cfg.interval_secs);
+                            continue;
+                        }
                         fire(
                             &app,
                             &cfg_store,
@@ -224,9 +232,10 @@ async fn fire(
     let cfg = cfg_store.get();
     if !forced {
         if let Some(wait) = cfg.seconds_until_working_window() {
-            set_next_fire(
+            set_next_fire_state(
                 state,
                 Instant::now() + Duration::from_secs(wait.min(cfg.interval_secs)),
+                true,
             );
             return;
         }
@@ -270,22 +279,37 @@ async fn fire(
         log::warn!("打开覆盖窗口失败：{e:#}");
     }
     // 下次时间从覆盖结束后开始算
-    set_next_fire(
-        state,
-        Instant::now()
-            + Duration::from_secs(delay_until_next_fire(
-                &cfg,
-                cfg.interval_secs + cfg.hold_secs as u64,
-            )),
-    );
+    schedule_next_fire(state, &cfg, cfg.interval_secs + cfg.hold_secs as u64);
 }
 
 fn set_next_fire(state: &Arc<Mutex<State>>, next_fire_at: Instant) {
+    set_next_fire_state(state, next_fire_at, false);
+}
+
+fn set_next_fire_state(
+    state: &Arc<Mutex<State>>,
+    next_fire_at: Instant,
+    waiting_for_working_window: bool,
+) {
     let mut g = state.lock();
     g.next_fire_at = next_fire_at;
     g.paused_remaining = None;
+    g.waiting_for_working_window = waiting_for_working_window;
     g.pre_notice_sent = false;
     g.pre_notice_retry_at = None;
+}
+
+fn schedule_next_fire(
+    state: &Arc<Mutex<State>>,
+    cfg: &crate::config::AppConfig,
+    base_delay_secs: u64,
+) {
+    let (delay, waiting_for_working_window) = delay_until_next_fire(cfg, base_delay_secs);
+    set_next_fire_state(
+        state,
+        Instant::now() + Duration::from_secs(delay),
+        waiting_for_working_window,
+    );
 }
 
 fn time_until_next_wake(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> Duration {
@@ -405,17 +429,18 @@ fn skip_pending_notice(
         return false;
     }
 
-    g.next_fire_at =
-        Instant::now() + Duration::from_secs(delay_until_next_fire(cfg, cfg.interval_secs));
+    let (delay, waiting_for_working_window) = delay_until_next_fire(cfg, cfg.interval_secs);
+    g.next_fire_at = Instant::now() + Duration::from_secs(delay);
     g.paused_remaining = None;
+    g.waiting_for_working_window = waiting_for_working_window;
     g.pre_notice_sent = false;
     g.pre_notice_retry_at = None;
     true
 }
 
 /// 根据工作时段修正下一次触发延迟，避免非工作时段显示超长倒计时
-fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> u64 {
+fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> (u64, bool) {
     cfg.seconds_until_working_window()
-        .map(|wait| wait.min(base_delay_secs))
-        .unwrap_or(base_delay_secs)
+        .map(|wait| (wait.min(base_delay_secs), true))
+        .unwrap_or((base_delay_secs, false))
 }
