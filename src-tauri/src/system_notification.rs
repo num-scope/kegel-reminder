@@ -1,3 +1,4 @@
+use notify_rust::Urgency;
 use tauri::AppHandle;
 #[cfg(not(target_os = "macos"))]
 use tauri_plugin_notification::NotificationExt;
@@ -6,7 +7,12 @@ pub fn send(app: &AppHandle, title: &str, body: &str) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let mut notification = notify_rust::Notification::new();
-        notification.summary(title).body(body).auto_icon();
+        notification
+            .summary(title)
+            .body(body)
+            .auto_icon()
+            .sound_name("default")
+            .urgency(Urgency::Normal);
         configure_native_notification(app, &mut notification);
         notification.show().map(|_| ()).map_err(|e| e.to_string())
     }
@@ -40,6 +46,8 @@ where
         .summary(title)
         .body(body)
         .auto_icon()
+        .sound_name("default")
+        .urgency(Urgency::Normal)
         .action(action_id, action_label);
     configure_native_notification(app, &mut notification);
 
@@ -76,9 +84,5 @@ fn configure_native_notification(app: &AppHandle, _notification: &mut notify_rus
 
 #[cfg(target_os = "macos")]
 fn macos_notification_app_id(app: &AppHandle) -> &str {
-    if tauri::is_dev() {
-        return "com.apple.Terminal";
-    }
-
     app.config().identifier.as_str()
 }

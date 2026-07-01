@@ -107,6 +107,9 @@ pub fn spawn(
         loop {
             let cfg = cfg_store.get();
             let can_remind = license_store.is_entitled();
+            if !cfg.paused && can_remind {
+                sync_working_window_wait(&state, &cfg);
+            }
             let sleep_dur = {
                 let g = state.lock();
                 if cfg.paused || !can_remind {
@@ -195,6 +198,10 @@ pub fn spawn(
                     };
                     if ready {
                         if waiting_for_working_window {
+                            if cfg.seconds_until_working_window().is_some() {
+                                sync_working_window_wait(&state, &cfg);
+                                continue;
+                            }
                             schedule_next_fire(&state, &cfg, cfg.interval_secs);
                             continue;
                         }
@@ -232,11 +239,7 @@ async fn fire(
     let cfg = cfg_store.get();
     if !forced {
         if let Some(wait) = cfg.seconds_until_working_window() {
-            set_next_fire_state(
-                state,
-                Instant::now() + Duration::from_secs(wait.min(cfg.interval_secs)),
-                true,
-            );
+            set_next_fire_state(state, Instant::now() + Duration::from_secs(wait), true);
             return;
         }
     }
@@ -312,6 +315,18 @@ fn schedule_next_fire(
     );
 }
 
+fn sync_working_window_wait(state: &Arc<Mutex<State>>, cfg: &crate::config::AppConfig) {
+    let Some(wait) = cfg.seconds_until_working_window() else {
+        return;
+    };
+
+    if state.lock().waiting_for_working_window {
+        return;
+    }
+
+    set_next_fire_state(state, Instant::now() + Duration::from_secs(wait), true);
+}
+
 fn time_until_next_wake(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> Duration {
     let mut next = g.next_fire_at - now;
     if !g.pre_notice_sent {
@@ -339,6 +354,9 @@ fn pre_notice_at(g: &State, cfg: &crate::config::AppConfig) -> Option<Instant> {
 }
 
 fn pre_notice_due(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> bool {
+    if g.waiting_for_working_window {
+        return false;
+    }
     if g.pre_notice_sent {
         return false;
     }
@@ -438,9 +456,9 @@ fn skip_pending_notice(
     true
 }
 
-/// 根据工作时段修正下一次触发延迟，避免非工作时段显示超长倒计时
+/// 根据工作时段修正下一次触发延迟，非提醒时段只等待到下一个时段起点
 fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> (u64, bool) {
     cfg.seconds_until_working_window()
-        .map(|wait| (wait.min(base_delay_secs), true))
+        .map(|wait| (wait, true))
         .unwrap_or((base_delay_secs, false))
 }
