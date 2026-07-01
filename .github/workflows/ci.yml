@@ -46,15 +46,6 @@ jobs:
           cache: true
           cache-dependency-path: packages/license-admin-server/go.sum
 
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
-
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
@@ -63,3 +54,31 @@ jobs:
 
       - name: Check project
         run: node scripts/tasks.mjs ci-check
+
+  rust-tests:
+    name: Rust Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@1.95.0
+
+      - name: Cache Linux dependencies
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          version: 1.0
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          shared-key: rust-x86_64-unknown-linux-gnu-1.95
+          add-rust-environment-hash-key: false
+          cache-all-crates: true
+          cache-on-failure: true
+
+      - name: Run Rust tests
+        run: node scripts/tasks.mjs rust-test

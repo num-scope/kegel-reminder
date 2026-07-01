@@ -70,6 +70,7 @@ const commandGroups = {
   "license-admin-server-build": licenseAdminServerBuildCommands,
   "license-admin-build": licenseAdminBuildCommands,
   "license-admin-server-check": licenseAdminServerCheckCommands,
+  "rust-test": cargoTestCommands,
   test: testCommands,
   "ci-check": [
     ...formatCheckCommands,
@@ -77,7 +78,7 @@ const commandGroups = {
     ...desktopBuildCommands,
     ...landingBuildCommands,
     ...licenseAdminBuildCommands,
-    ...testCommands,
+    ...licenseAdminServerCheckCommands,
   ],
   check: [
     ...formatCheckCommands,

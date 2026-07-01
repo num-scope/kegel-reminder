@@ -100,43 +100,21 @@ jobs:
         if: matrix.rust_target != ''
         run: rustup target add ${{ matrix.rust_target }}
 
-      - name: Compute Rust dependency hash
-        id: rust-deps
-        shell: bash
-        run: |
-          node <<'NODE'
-          const { createHash } = require("node:crypto");
-          const { readFileSync, appendFileSync } = require("node:fs");
-
-          const files = ["src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
-          const hash = createHash("sha256");
-          for (const file of files) {
-            const content = readFileSync(file, "utf8").replace(/^version = .+$/gm, "");
-            hash.update(file);
-            hash.update("\n");
-            hash.update(content);
-            hash.update("\n");
-          }
-          appendFileSync(process.env.GITHUB_OUTPUT, `hash=${hash.digest("hex").slice(0, 20)}\n`);
-          NODE
-
       - name: Cache Rust dependencies
         uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
-          shared-key: release-${{ matrix.cargo_target }}-${{ steps.rust-deps.outputs.hash }}
+          shared-key: rust-${{ matrix.cargo_target }}-1.95
           add-rust-environment-hash-key: false
+          cache-all-crates: true
           cache-on-failure: true
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          version: 1.0
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
