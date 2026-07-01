@@ -268,17 +268,28 @@ function sumStatsSince(stats: ReminderStats, start: Date): number {
     .reduce((sum, item) => sum + item.completed, 0);
 }
 
-function buildLastSevenDays(stats: ReminderStats) {
+function buildStatsRange(stats: ReminderStats, days: number) {
   const map = new Map(stats.days.map((item) => [item.date, item.completed]));
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = offsetDate(index - 6);
+  const today = dateKey(new Date());
+  return Array.from({ length: days }, (_, index) => {
+    const date = offsetDate(index - days + 1);
     const key = dateKey(date);
     return {
       key,
       label: `${date.getMonth() + 1}/${date.getDate()}`,
       completed: map.get(key) || 0,
+      isToday: key === today,
     };
   });
+}
+
+function formatLastCompleted(seconds?: number | null) {
+  if (!seconds) return "暂无记录";
+  const d = new Date(seconds * 1000);
+  const today = dateKey(new Date());
+  const day = dateKey(d);
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return day === today ? `今天 ${time}` : `${d.getMonth() + 1}/${d.getDate()} ${time}`;
 }
 
 function formatBytes(bytes: number) {
@@ -741,8 +752,18 @@ export default function Settings() {
     stats.days.find((item) => item.date === dateKey(new Date()))?.completed || 0;
   const weekStart = offsetDate(-weekdayIndex(new Date()));
   const weekCompleted = sumStatsSince(stats, weekStart);
-  const lastSevenDays = buildLastSevenDays(stats);
-  const maxSevenDayCompleted = Math.max(...lastSevenDays.map((item) => item.completed), 1);
+  const monthStart = offsetDate(-29);
+  const monthCompleted = sumStatsSince(stats, monthStart);
+  const lastFourteenDays = buildStatsRange(stats, 14);
+  const maxTrendCompleted = Math.max(...lastFourteenDays.map((item) => item.completed), 1);
+  const activeDaysInMonth = buildStatsRange(stats, 30).filter((item) => item.completed > 0).length;
+  const averageSevenDays =
+    buildStatsRange(stats, 7).reduce((sum, item) => sum + item.completed, 0) / 7;
+  const bestDay = stats.days.reduce<(typeof stats.days)[number] | null>(
+    (best, item) => (!best || item.completed > best.completed ? item : best),
+    null,
+  );
+  const lastCompletedText = formatLastCompleted(stats.lastCompletedAt);
 
   const save = async () => {
     if (hasError) return;
@@ -1667,27 +1688,111 @@ export default function Settings() {
             {section === "stats" && (
               <div className="space-y-6">
                 <SectionHeader title="统计" desc="查看提醒完成情况，了解自己的活动节奏" />
+
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
-                    ["今日完成", todayCompleted, "今天自然结束的提醒"],
-                    ["本周完成", weekCompleted, "从本周一开始统计"],
-                    ["连续天数", stats.currentStreakDays, "连续有完成记录的天数"],
-                    ["累计完成", stats.totalCompleted, "包含所有已完成提醒"],
-                  ].map(([label, value, hint]) => (
+                    ["今日完成", todayCompleted, "今日自然结束的提醒"],
+                    ["本周完成", weekCompleted, "本周一以来"],
+                    ["近 30 天", monthCompleted, "最近 30 个自然日"],
+                    ["累计完成", stats.totalCompleted, "全部历史记录"],
+                  ].map(([label, value, hint], index) => (
                     <div key={label} className={PANEL_CLASS}>
-                      <div className="text-sm text-muted-foreground">{label}</div>
-                      <div className="mt-3 text-4xl font-semibold tracking-tight">{value}</div>
-                      <div className="mt-2 text-xs text-muted-foreground">{hint}</div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-sm text-muted-foreground">{label}</div>
+                          <div className="mt-3 text-4xl font-semibold tracking-tight">{value}</div>
+                          <div className="mt-2 text-xs text-muted-foreground">{hint}</div>
+                        </div>
+                        {index === 0 && (
+                          <span
+                            className={cn(
+                              "inline-flex h-8 w-8 items-center justify-center rounded-full border",
+                              todayCompleted > 0
+                                ? "border-primary/25 bg-primary/15 text-primary"
+                                : "bg-muted/30 text-muted-foreground",
+                            )}
+                          >
+                            <Check className="h-4 w-4" />
+                          </span>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
 
-                <div className={PANEL_CLASS}>
-                  <div className="mb-5 flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-sm font-medium">最近 7 天</div>
+                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+                  <div className={PANEL_CLASS}>
+                    <div className="mb-5">
+                      <div className="text-sm font-medium">最近 14 天趋势</div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        每天完成提醒的次数，适合观察自己的活动节奏
+                        今天高亮显示，空白代表当天没有完成记录
+                      </p>
+                    </div>
+                    <div className="grid h-64 grid-cols-7 items-end gap-2 lg:grid-cols-[repeat(14,minmax(0,1fr))]">
+                      {lastFourteenDays.map((item) => (
+                        <div key={item.key} className="flex h-full flex-col justify-end gap-2">
+                          <div
+                            className={cn(
+                              "flex flex-1 items-end justify-center rounded-lg px-1.5 py-2",
+                              item.isToday ? "bg-primary/10" : "bg-muted/25",
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                "w-full rounded-lg transition-all",
+                                item.isToday ? "bg-primary" : "bg-primary/70",
+                              )}
+                              style={{
+                                height:
+                                  item.completed === 0
+                                    ? 0
+                                    : `${Math.max(8, (item.completed / maxTrendCompleted) * 100)}%`,
+                              }}
+                            />
+                          </div>
+                          <div className="text-center text-[11px] text-muted-foreground">
+                            <div className="font-medium text-foreground">{item.completed}</div>
+                            <div>{item.label}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={cn(PANEL_CLASS, "space-y-4")}>
+                    <div>
+                      <div className="text-sm font-medium">节奏摘要</div>
+                      <p className="mt-1 text-xs text-muted-foreground">最近表现和历史峰值</p>
+                    </div>
+                    <div className="grid gap-3 text-sm">
+                      {[
+                        ["近 7 天日均", `${averageSevenDays.toFixed(1)} 次`],
+                        ["活跃天数", `${activeDaysInMonth} / 30`],
+                        [
+                          "最高频日期",
+                          bestDay ? `${bestDay.date} · ${bestDay.completed} 次` : "暂无记录",
+                        ],
+                        ["最近完成", lastCompletedText],
+                        ["连续天数", `${stats.currentStreakDays} 天`],
+                      ].map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="flex items-center justify-between gap-4 rounded-lg border bg-muted/20 px-3 py-2"
+                        >
+                          <span className="text-muted-foreground">{label}</span>
+                          <span className="text-right font-medium">{value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={PANEL_CLASS}>
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="text-sm font-medium">记录管理</div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        清空后会移除本机所有完成统计，提醒配置不会受影响
                       </p>
                     </div>
                     <Button variant="outline" onClick={clearStats}>
@@ -1695,31 +1800,9 @@ export default function Settings() {
                       清空统计
                     </Button>
                   </div>
-                  <div className="grid h-56 grid-cols-7 items-end gap-3">
-                    {lastSevenDays.map((item) => (
-                      <div key={item.key} className="flex h-full flex-col justify-end gap-2">
-                        <div className="flex flex-1 items-end justify-center rounded-lg bg-muted/25 px-2 py-2">
-                          <div
-                            className="w-full rounded-lg bg-primary transition-all"
-                            style={{
-                              height:
-                                item.completed === 0
-                                  ? 0
-                                  : `${Math.max(8, (item.completed / maxSevenDayCompleted) * 100)}%`,
-                            }}
-                          />
-                        </div>
-                        <div className="text-center text-xs text-muted-foreground">
-                          <div className="font-medium text-foreground">{item.completed}</div>
-                          <div>{item.label}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
             )}
-
             {section === "about" && (
               <div className="space-y-6">
                 <SectionHeader title="关于" desc="版本更新与官方支持" />
