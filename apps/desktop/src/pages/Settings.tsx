@@ -32,6 +32,8 @@ import {
   HOLD_WARN_SECS,
   PRE_NOTIFY_MIN_MINUTES,
   PRE_NOTIFY_MAX_MINUTES,
+  END_OF_DAY_SKIP_MIN_MINUTES,
+  END_OF_DAY_SKIP_MAX_MINUTES,
   type AppConfig,
   type LicenseStatus,
   type ReminderStats,
@@ -118,7 +120,7 @@ const EMPTY_STATS: ReminderStats = {
 const REMINDER_TEMPLATES = [
   {
     id: "kegel",
-    label: "肛了么",
+    label: "肛一下",
     desc: "经典默认节奏，适合长期坐班使用",
     config: {
       message: "该休息一下了",
@@ -285,6 +287,10 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function formatPercent(value: number) {
+  return `${Math.round(value * 100)}%`;
+}
+
 /** 设置页分区标题，统一标题和描述的视觉间距 */
 function SectionHeader({ title, desc }: { title: string; desc?: string }) {
   return (
@@ -322,6 +328,7 @@ function NumberField(props: {
   min?: number;
   max?: number;
   invalid?: boolean;
+  disabled?: boolean;
   onChange: (v: number) => void;
   unit?: string;
   hint?: string;
@@ -354,6 +361,7 @@ function NumberField(props: {
           type="number"
           min={props.min}
           max={props.max}
+          disabled={props.disabled}
           value={text}
           onChange={(e) => {
             const next = e.target.value;
@@ -367,6 +375,7 @@ function NumberField(props: {
             "w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
             props.unit && "pr-12",
             props.invalid && "border-destructive",
+            props.disabled && "opacity-60",
           )}
         />
         {props.unit && (
@@ -678,12 +687,20 @@ export default function Settings() {
   const holdErr = cfg.holdSecs < HOLD_MIN_SECS || cfg.holdSecs > HOLD_MAX_SECS;
   const preNotifyErr =
     cfg.preNotifyMinutes < PRE_NOTIFY_MIN_MINUTES || cfg.preNotifyMinutes > PRE_NOTIFY_MAX_MINUTES;
+  const endOfDaySkipErr =
+    cfg.endOfDaySkipMinutes < END_OF_DAY_SKIP_MIN_MINUTES ||
+    cfg.endOfDaySkipMinutes > END_OF_DAY_SKIP_MAX_MINUTES;
   const workDays = cfg.workDays.length === 7 ? cfg.workDays : DEFAULT_CONFIG.workDays;
   const workingHoursTimeErr = cfg.workingHoursEnabled && cfg.workStartMinute >= cfg.workEndMinute;
   const workingHoursDaysErr = cfg.workingHoursEnabled && !workDays.some(Boolean);
   const inWorkingReminderWindow = isInWorkingReminderWindow(cfg, workDays);
   const hasError =
-    intervalErr || holdErr || preNotifyErr || workingHoursTimeErr || workingHoursDaysErr;
+    intervalErr ||
+    holdErr ||
+    preNotifyErr ||
+    endOfDaySkipErr ||
+    workingHoursTimeErr ||
+    workingHoursDaysErr;
   const isEntitled = license?.state === "trial" || license?.state === "licensed";
   const showSaveFooter = section !== "stats" && section !== "about" && section !== "license";
   const licenseStateText =
@@ -718,6 +735,8 @@ export default function Settings() {
         : license
           ? formatTrialRemaining(license.trialRemainingSecs)
           : "—";
+  const hasLifetimeLicense =
+    license?.state === "licensed" && !!license.license && !license.license.expiresAt;
   const todayCompleted =
     stats.days.find((item) => item.date === dateKey(new Date()))?.completed || 0;
   const weekStart = offsetDate(-weekdayIndex(new Date()));
@@ -967,6 +986,10 @@ export default function Settings() {
   const updateBusy =
     updateProgress.phase === "downloading" || updateProgress.phase === "installing";
   const updateReady = updateProgress.phase === "ready";
+  const downloadPercent =
+    updateProgress.phase === "downloading" && updateProgress.total
+      ? Math.min(1, Math.max(0, updateProgress.downloaded / updateProgress.total))
+      : null;
   if (!loaded) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -1207,7 +1230,7 @@ export default function Settings() {
                       />
                     </div>
 
-                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <div className="space-y-2">
                         <Label htmlFor="work-start-hour">开始时间</Label>
                         <TimeSelect
@@ -1223,6 +1246,26 @@ export default function Settings() {
                           value={cfg.workEndMinute}
                           onChange={(value) => update("workEndMinute", value)}
                         />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="end-of-day-skip">下班前自动跳过</Label>
+                        <NumberField
+                          id="end-of-day-skip"
+                          value={cfg.endOfDaySkipMinutes}
+                          min={END_OF_DAY_SKIP_MIN_MINUTES}
+                          max={END_OF_DAY_SKIP_MAX_MINUTES}
+                          disabled={!cfg.workingHoursEnabled}
+                          invalid={endOfDaySkipErr}
+                          onChange={(v) => update("endOfDaySkipMinutes", v)}
+                          unit="分钟"
+                          hint={`0 表示关闭，范围 ${END_OF_DAY_SKIP_MIN_MINUTES}–${END_OF_DAY_SKIP_MAX_MINUTES} 分钟`}
+                        />
+                        {endOfDaySkipErr && (
+                          <p className="text-sm text-destructive">
+                            自动跳过需在 {END_OF_DAY_SKIP_MIN_MINUTES}–{END_OF_DAY_SKIP_MAX_MINUTES}{" "}
+                            分钟之间
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1258,9 +1301,6 @@ export default function Settings() {
                       {workingHoursDaysErr && (
                         <p className="text-sm text-destructive">至少选择一个生效星期</p>
                       )}
-                      <p className="text-sm text-muted-foreground">
-                        立即触发不受工作时段限制，方便你随时查看提醒效果
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -1845,7 +1885,12 @@ export default function Settings() {
                   </div>
                 </div>
 
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.04fr)_minmax(320px,0.96fr)]">
+                <div
+                  className={cn(
+                    "grid gap-6",
+                    !hasLifetimeLicense && "xl:grid-cols-[minmax(0,1.04fr)_minmax(320px,0.96fr)]",
+                  )}
+                >
                   <div className={PANEL_CLASS}>
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div>
@@ -1914,32 +1959,34 @@ export default function Settings() {
                     </div>
                   </div>
 
-                  <div className={PANEL_CLASS}>
-                    <div className="mb-4">
-                      <Label htmlFor="license-key">授权码</Label>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        输入授权码完成激活，激活后提醒功能立即恢复
-                      </p>
+                  {!hasLifetimeLicense && (
+                    <div className={PANEL_CLASS}>
+                      <div className="mb-4">
+                        <Label htmlFor="license-key">授权码</Label>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          输入授权码完成激活，激活后提醒功能立即恢复
+                        </p>
+                      </div>
+                      <Textarea
+                        id="license-key"
+                        value={licenseKey}
+                        onChange={(e) => {
+                          setLicenseKey(e.target.value);
+                          setLicenseError("");
+                        }}
+                        placeholder="KR1..."
+                        className="min-h-[128px] font-mono"
+                      />
+                      {licenseError && (
+                        <p className="mt-3 text-sm text-destructive">{licenseError}</p>
+                      )}
+                      <div className="mt-4 flex justify-end">
+                        <Button onClick={submitLicense} disabled={activating}>
+                          激活授权
+                        </Button>
+                      </div>
                     </div>
-                    <Textarea
-                      id="license-key"
-                      value={licenseKey}
-                      onChange={(e) => {
-                        setLicenseKey(e.target.value);
-                        setLicenseError("");
-                      }}
-                      placeholder="KR1..."
-                      className="min-h-[128px] font-mono"
-                    />
-                    {licenseError && (
-                      <p className="mt-3 text-sm text-destructive">{licenseError}</p>
-                    )}
-                    <div className="mt-4 flex justify-end">
-                      <Button onClick={submitLicense} disabled={activating}>
-                        激活授权
-                      </Button>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             )}
@@ -1990,14 +2037,32 @@ export default function Settings() {
               </div>
             )}
             {updateProgressText && (
-              <p
-                className={cn(
-                  "text-sm text-muted-foreground",
-                  updateProgress.phase === "error" && "text-destructive",
+              <div className="space-y-2">
+                <p
+                  className={cn(
+                    "text-sm text-muted-foreground",
+                    updateProgress.phase === "error" && "text-destructive",
+                  )}
+                >
+                  {updateProgressText}
+                </p>
+                {downloadPercent != null && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>下载进度</span>
+                      <span className="font-medium text-foreground">
+                        {formatPercent(downloadPercent)}
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width] duration-200"
+                        style={{ width: formatPercent(downloadPercent) }}
+                      />
+                    </div>
+                  </div>
                 )}
-              >
-                {updateProgressText}
-              </p>
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <Button

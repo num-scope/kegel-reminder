@@ -60,18 +60,20 @@ export async function installPendingAppUpdate(
 
   const update = pendingUpdate;
   let downloaded = 0;
+  let total: number | undefined;
   onProgress?.({ phase: "downloading", downloaded });
   await update.downloadAndInstall((event: DownloadEvent) => {
     if (event.event === "Started") {
       downloaded = 0;
+      total = event.data.contentLength;
       onProgress?.({
         phase: "downloading",
         downloaded,
-        total: event.data.contentLength,
+        total,
       });
     } else if (event.event === "Progress") {
       downloaded += event.data.chunkLength;
-      onProgress?.({ phase: "downloading", downloaded });
+      onProgress?.({ phase: "downloading", downloaded, total });
     } else if (event.event === "Finished") {
       onProgress?.({ phase: "installing" });
     }

@@ -244,6 +244,13 @@ async fn fire(
         }
     }
 
+    if !forced && should_skip_for_end_of_day(&cfg, 0) {
+        log::info!("距离工作时段结束过近，自动跳过本轮提醒");
+        schedule_next_working_window(state, &cfg);
+        let _ = app.emit("scheduler:skipped", ());
+        return;
+    }
+
     if !forced && process::should_skip(&cfg.skip_processes) {
         log::info!("命中白名单进程，跳过本轮");
         set_next_fire(
@@ -327,6 +334,13 @@ fn sync_working_window_wait(state: &Arc<Mutex<State>>, cfg: &crate::config::AppC
     set_next_fire_state(state, Instant::now() + Duration::from_secs(wait), true);
 }
 
+fn schedule_next_working_window(state: &Arc<Mutex<State>>, cfg: &crate::config::AppConfig) {
+    let delay = cfg
+        .seconds_until_next_working_window_start()
+        .unwrap_or(cfg.interval_secs);
+    set_next_fire_state(state, Instant::now() + Duration::from_secs(delay), true);
+}
+
 fn time_until_next_wake(g: &State, cfg: &crate::config::AppConfig, now: Instant) -> Duration {
     let mut next = g.next_fire_at - now;
     if !g.pre_notice_sent {
@@ -399,6 +413,14 @@ fn maybe_send_pre_notice(
             g.next_fire_at,
         )
     };
+
+    if should_skip_for_end_of_day(cfg, remaining_secs) {
+        log::info!("下次提醒距离工作时段结束过近，自动跳过本轮提醒");
+        schedule_next_working_window(state, cfg);
+        let _ = app.emit("scheduler:skipped", ());
+        return;
+    }
+
     let remaining_minutes = ((remaining_secs + 59) / 60).max(1);
     let dnd_reason = if cfg.smart_dnd_enabled {
         process::smart_dnd_reason()
@@ -454,6 +476,18 @@ fn skip_pending_notice(
     g.pre_notice_sent = false;
     g.pre_notice_retry_at = None;
     true
+}
+
+fn should_skip_for_end_of_day(cfg: &crate::config::AppConfig, secs_until_fire: u64) -> bool {
+    if cfg.end_of_day_skip_minutes == 0 {
+        return false;
+    }
+
+    let Some(secs_until_end) = cfg.seconds_until_work_end() else {
+        return false;
+    };
+    let threshold_secs = u64::from(cfg.end_of_day_skip_minutes) * 60;
+    secs_until_end <= secs_until_fire.saturating_add(threshold_secs)
 }
 
 /// 根据工作时段修正下一次触发延迟，非提醒时段只等待到下一个时段起点

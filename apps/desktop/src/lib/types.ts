@@ -38,6 +38,8 @@ export interface AppConfig {
   smartDndEnabled: boolean;
   /** 自动触发前提前发送系统通知的分钟数，0 表示关闭 */
   preNotifyMinutes: number;
+  /** 距离工作时段结束小于等于该分钟数时跳过本轮，0 表示关闭 */
+  endOfDaySkipMinutes: number;
   /** 开机自动启动 */
   autostart: boolean;
   /** 启动后自动检查更新 */
@@ -105,6 +107,9 @@ export const HOLD_WARN_SECS = 120;
 /** 提前系统通知范围（分钟），0 表示关闭 */
 export const PRE_NOTIFY_MIN_MINUTES = 0;
 export const PRE_NOTIFY_MAX_MINUTES = 10;
+/** 下班前自动跳过范围（分钟），0 表示关闭 */
+export const END_OF_DAY_SKIP_MIN_MINUTES = 0;
+export const END_OF_DAY_SKIP_MAX_MINUTES = 30;
 
 export const DEFAULT_CONFIG: AppConfig = {
   intervalSecs: 30 * 60,
@@ -120,6 +125,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   skipProcesses: [],
   smartDndEnabled: false,
   preNotifyMinutes: 3,
+  endOfDaySkipMinutes: 0,
   autostart: false,
   autoUpdateEnabled: true,
   lightweightModeEnabled: false,

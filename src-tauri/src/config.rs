@@ -38,6 +38,7 @@ pub struct AppConfig {
     pub skip_processes: Vec<String>,
     pub smart_dnd_enabled: bool,
     pub pre_notify_minutes: u8,
+    pub end_of_day_skip_minutes: u8,
     pub autostart: bool,
     pub auto_update_enabled: bool,
     pub lightweight_mode_enabled: bool,
@@ -67,6 +68,7 @@ impl Default for AppConfig {
             skip_processes: vec![],
             smart_dnd_enabled: false,
             pre_notify_minutes: 3,
+            end_of_day_skip_minutes: 0,
             autostart: false,
             auto_update_enabled: true,
             lightweight_mode_enabled: false,
@@ -87,6 +89,7 @@ impl AppConfig {
     pub const HOLD_MIN_SECS: u32 = 30;
     pub const HOLD_MAX_SECS: u32 = 300;
     pub const PRE_NOTIFY_MAX_MINUTES: u8 = 10;
+    pub const END_OF_DAY_SKIP_MAX_MINUTES: u8 = 30;
 
     /// 清洗用户配置，确保写入磁盘前始终落在业务允许范围内
     pub fn sanitize(mut self) -> Self {
@@ -118,6 +121,9 @@ impl AppConfig {
             self.screensaver_image_fit = "cover".into();
         }
         self.pre_notify_minutes = self.pre_notify_minutes.min(Self::PRE_NOTIFY_MAX_MINUTES);
+        self.end_of_day_skip_minutes = self
+            .end_of_day_skip_minutes
+            .min(Self::END_OF_DAY_SKIP_MAX_MINUTES);
         self.work_start_minute = self.work_start_minute.min(23 * 60 + 59);
         self.work_end_minute = self.work_end_minute.min(23 * 60 + 59);
         if self.work_start_minute >= self.work_end_minute {
@@ -140,6 +146,7 @@ impl AppConfig {
             || self.work_start_minute != next.work_start_minute
             || self.work_end_minute != next.work_end_minute
             || self.work_days != next.work_days
+            || self.end_of_day_skip_minutes != next.end_of_day_skip_minutes
     }
 
     /// 返回距离下一个工作时段开始的秒数，当前可提醒时返回 None
@@ -161,6 +168,22 @@ impl AppConfig {
             return None;
         }
 
+        self.seconds_until_next_working_window_start()
+    }
+
+    /// 返回距离下一个工作时段起点的秒数，当前已在工作时段内时返回下一次可提醒日期的起点
+    pub fn seconds_until_next_working_window_start(&self) -> Option<u64> {
+        if !self.working_hours_enabled {
+            return None;
+        }
+        if self.work_days.iter().all(|enabled| !enabled) {
+            return Some(365 * 24 * 60 * 60);
+        }
+
+        let now = Local::now();
+        let weekday = weekday_index(now.weekday());
+        let current_minute = (now.hour() * 60 + now.minute()) as i64;
+        let start = i64::from(self.work_start_minute);
         let current_week_minute = weekday as i64 * 24 * 60 + current_minute;
         for offset in 0..=7 {
             let day = (weekday + offset) % 7;
@@ -176,6 +199,26 @@ impl AppConfig {
         }
 
         Some(365 * 24 * 60 * 60)
+    }
+
+    /// 返回当前工作时段距离结束的秒数，非工作时段返回 None
+    pub fn seconds_until_work_end(&self) -> Option<u64> {
+        if !self.working_hours_enabled {
+            return None;
+        }
+
+        let now = Local::now();
+        let weekday = weekday_index(now.weekday());
+        let current_minute = (now.hour() * 60 + now.minute()) as i64;
+        let start = i64::from(self.work_start_minute);
+        let end = i64::from(self.work_end_minute);
+
+        if !self.work_days[weekday] || current_minute < start || current_minute >= end {
+            return None;
+        }
+
+        let seconds = (end - current_minute) * 60 - i64::from(now.second());
+        Some(seconds.max(0) as u64)
     }
 }
 
