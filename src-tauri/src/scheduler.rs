@@ -479,20 +479,122 @@ fn skip_pending_notice(
 }
 
 fn should_skip_for_end_of_day(cfg: &crate::config::AppConfig, secs_until_fire: u64) -> bool {
-    if cfg.end_of_day_skip_minutes == 0 {
+    should_skip_for_end_of_day_seconds(
+        cfg.end_of_day_skip_minutes,
+        cfg.seconds_until_work_end(),
+        secs_until_fire,
+    )
+}
+
+fn should_skip_for_end_of_day_seconds(
+    skip_minutes: u8,
+    secs_until_end: Option<u64>,
+    secs_until_fire: u64,
+) -> bool {
+    if skip_minutes == 0 {
         return false;
     }
 
-    let Some(secs_until_end) = cfg.seconds_until_work_end() else {
+    let Some(secs_until_end) = secs_until_end else {
         return false;
     };
-    let threshold_secs = u64::from(cfg.end_of_day_skip_minutes) * 60;
+    let threshold_secs = u64::from(skip_minutes) * 60;
     secs_until_end <= secs_until_fire.saturating_add(threshold_secs)
 }
 
 /// 根据工作时段修正下一次触发延迟，非提醒时段只等待到下一个时段起点
 fn delay_until_next_fire(cfg: &crate::config::AppConfig, base_delay_secs: u64) -> (u64, bool) {
-    cfg.seconds_until_working_window()
+    delay_until_next_fire_from_window(cfg.seconds_until_working_window(), base_delay_secs)
+}
+
+fn delay_until_next_fire_from_window(
+    working_window_wait: Option<u64>,
+    base_delay_secs: u64,
+) -> (u64, bool) {
+    working_window_wait
         .map(|wait| (wait, true))
         .unwrap_or((base_delay_secs, false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    fn state_with_next_fire(next_fire_at: Instant) -> Arc<Mutex<State>> {
+        Arc::new(Mutex::new(State {
+            next_fire_at,
+            paused_remaining: Some(Duration::from_secs(5)),
+            waiting_for_working_window: true,
+            pre_notice_sent: true,
+            pre_notice_retry_at: Some(Instant::now()),
+        }))
+    }
+
+    #[test]
+    fn next_fire_waits_for_working_window_instead_of_counting_down() {
+        assert_eq!(
+            delay_until_next_fire_from_window(Some(12 * 60 * 60), 45 * 60),
+            (12 * 60 * 60, true)
+        );
+    }
+
+    #[test]
+    fn next_fire_uses_full_interval_when_working_window_is_available() {
+        assert_eq!(
+            delay_until_next_fire_from_window(None, 45 * 60),
+            (45 * 60, false)
+        );
+    }
+
+    #[test]
+    fn end_of_day_skip_respects_disabled_and_boundary_states() {
+        assert!(!should_skip_for_end_of_day_seconds(0, Some(60), 0));
+        assert!(!should_skip_for_end_of_day_seconds(10, None, 0));
+        assert!(should_skip_for_end_of_day_seconds(
+            10,
+            Some(15 * 60),
+            5 * 60
+        ));
+        assert!(!should_skip_for_end_of_day_seconds(
+            10,
+            Some(16 * 60),
+            5 * 60
+        ));
+    }
+
+    #[test]
+    fn skip_pending_notice_resets_to_full_interval_and_clears_notice_state() {
+        let mut cfg = AppConfig::default();
+        cfg.interval_secs = 45 * 60;
+        let expected_fire_at = Instant::now() + Duration::from_secs(60);
+        let state = state_with_next_fire(expected_fire_at);
+
+        assert!(skip_pending_notice(&state, &cfg, expected_fire_at));
+
+        let g = state.lock();
+        let remaining = g.next_fire_at.saturating_duration_since(Instant::now());
+        assert!(remaining <= Duration::from_secs(45 * 60));
+        assert!(remaining > Duration::from_secs(44 * 60));
+        assert!(!g.waiting_for_working_window);
+        assert!(!g.pre_notice_sent);
+        assert!(g.pre_notice_retry_at.is_none());
+        assert!(g.paused_remaining.is_none());
+    }
+
+    #[test]
+    fn skip_pending_notice_ignores_stale_notification_actions() {
+        let mut cfg = AppConfig::default();
+        cfg.interval_secs = 45 * 60;
+        let expected_fire_at = Instant::now() + Duration::from_secs(60);
+        let state = state_with_next_fire(expected_fire_at);
+
+        assert!(!skip_pending_notice(
+            &state,
+            &cfg,
+            expected_fire_at + Duration::from_secs(1)
+        ));
+
+        assert!(state.lock().pre_notice_sent);
+    }
 }

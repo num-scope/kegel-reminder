@@ -53,6 +53,10 @@ const licenseAdminServerCheckCommands = [["go", ["test", "./packages/license-adm
 
 const cargoCheckCommands = [["cargo", ["check", "--manifest-path", "src-tauri/Cargo.toml"]]];
 
+const cargoTestCommands = [["cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml"]]];
+
+const testCommands = [...cargoTestCommands, ...licenseAdminServerCheckCommands];
+
 const commandGroups = {
   format: formatCommands,
   "format-check": formatCheckCommands,
@@ -66,13 +70,14 @@ const commandGroups = {
   "license-admin-server-build": licenseAdminServerBuildCommands,
   "license-admin-build": licenseAdminBuildCommands,
   "license-admin-server-check": licenseAdminServerCheckCommands,
+  test: testCommands,
   "ci-check": [
     ...formatCheckCommands,
     ...lintCommands,
     ...desktopBuildCommands,
     ...landingBuildCommands,
     ...licenseAdminBuildCommands,
-    ...licenseAdminServerCheckCommands,
+    ...testCommands,
   ],
   check: [
     ...formatCheckCommands,

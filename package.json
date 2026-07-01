@@ -8,6 +8,7 @@
     "dev": "vite --config apps/desktop/vite.config.ts",
     "build": "node scripts/tasks.mjs build",
     "format": "node scripts/tasks.mjs format",
+    "test": "node scripts/tasks.mjs test",
     "check": "node scripts/tasks.mjs check",
     "release:check": "node scripts/tasks.mjs release-check",
     "tauri": "tauri",

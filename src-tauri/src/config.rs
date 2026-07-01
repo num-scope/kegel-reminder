@@ -151,6 +151,11 @@ impl AppConfig {
 
     /// 返回距离下一个工作时段开始的秒数，当前可提醒时返回 None
     pub fn seconds_until_working_window(&self) -> Option<u64> {
+        let now = Local::now();
+        self.seconds_until_working_window_at(&now)
+    }
+
+    fn seconds_until_working_window_at<T: Datelike + Timelike>(&self, now: &T) -> Option<u64> {
         if !self.working_hours_enabled {
             return None;
         }
@@ -158,7 +163,6 @@ impl AppConfig {
             return Some(365 * 24 * 60 * 60);
         }
 
-        let now = Local::now();
         let weekday = weekday_index(now.weekday());
         let current_minute = (now.hour() * 60 + now.minute()) as i64;
         let start = i64::from(self.work_start_minute);
@@ -168,11 +172,19 @@ impl AppConfig {
             return None;
         }
 
-        self.seconds_until_next_working_window_start()
+        self.seconds_until_next_working_window_start_at(now)
     }
 
     /// 返回距离下一个工作时段起点的秒数，当前已在工作时段内时返回下一次可提醒日期的起点
     pub fn seconds_until_next_working_window_start(&self) -> Option<u64> {
+        let now = Local::now();
+        self.seconds_until_next_working_window_start_at(&now)
+    }
+
+    fn seconds_until_next_working_window_start_at<T: Datelike + Timelike>(
+        &self,
+        now: &T,
+    ) -> Option<u64> {
         if !self.working_hours_enabled {
             return None;
         }
@@ -180,7 +192,6 @@ impl AppConfig {
             return Some(365 * 24 * 60 * 60);
         }
 
-        let now = Local::now();
         let weekday = weekday_index(now.weekday());
         let current_minute = (now.hour() * 60 + now.minute()) as i64;
         let start = i64::from(self.work_start_minute);
@@ -203,11 +214,15 @@ impl AppConfig {
 
     /// 返回当前工作时段距离结束的秒数，非工作时段返回 None
     pub fn seconds_until_work_end(&self) -> Option<u64> {
+        let now = Local::now();
+        self.seconds_until_work_end_at(&now)
+    }
+
+    fn seconds_until_work_end_at<T: Datelike + Timelike>(&self, now: &T) -> Option<u64> {
         if !self.working_hours_enabled {
             return None;
         }
 
-        let now = Local::now();
         let weekday = weekday_index(now.weekday());
         let current_minute = (now.hour() * 60 + now.minute()) as i64;
         let start = i64::from(self.work_start_minute);
@@ -232,6 +247,111 @@ fn weekday_index(weekday: Weekday) -> usize {
         Weekday::Fri => 4,
         Weekday::Sat => 5,
         Weekday::Sun => 6,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::{FixedOffset, TimeZone};
+
+    fn at(
+        year: i32,
+        month: u32,
+        day: u32,
+        hour: u32,
+        minute: u32,
+        second: u32,
+    ) -> impl Datelike + Timelike {
+        FixedOffset::east_opt(8 * 3600)
+            .unwrap()
+            .with_ymd_and_hms(year, month, day, hour, minute, second)
+            .single()
+            .unwrap()
+    }
+
+    fn working_cfg() -> AppConfig {
+        AppConfig {
+            working_hours_enabled: true,
+            work_start_minute: 9 * 60,
+            work_end_minute: 18 * 60,
+            work_days: [true, true, true, true, true, false, false],
+            ..AppConfig::default()
+        }
+    }
+
+    #[test]
+    fn working_window_returns_none_inside_work_hours() {
+        let cfg = working_cfg();
+        let now = at(2026, 6, 29, 9, 0, 0);
+
+        assert_eq!(cfg.seconds_until_working_window_at(&now), None);
+    }
+
+    #[test]
+    fn working_window_waits_until_same_day_start_before_work() {
+        let cfg = working_cfg();
+        let now = at(2026, 6, 29, 8, 50, 15);
+
+        assert_eq!(cfg.seconds_until_working_window_at(&now), Some(9 * 60 + 45));
+    }
+
+    #[test]
+    fn working_window_waits_until_next_enabled_day_after_work() {
+        let cfg = working_cfg();
+        let now = at(2026, 7, 3, 18, 0, 0);
+
+        assert_eq!(
+            cfg.seconds_until_working_window_at(&now),
+            Some(63 * 60 * 60)
+        );
+    }
+
+    #[test]
+    fn next_working_window_start_skips_current_window() {
+        let cfg = working_cfg();
+        let now = at(2026, 6, 29, 10, 30, 0);
+
+        assert_eq!(
+            cfg.seconds_until_next_working_window_start_at(&now),
+            Some(22 * 60 * 60 + 30 * 60)
+        );
+    }
+
+    #[test]
+    fn work_end_seconds_only_exist_inside_working_window() {
+        let cfg = working_cfg();
+        let inside = at(2026, 6, 29, 17, 59, 30);
+        let outside = at(2026, 6, 29, 18, 0, 0);
+
+        assert_eq!(cfg.seconds_until_work_end_at(&inside), Some(30));
+        assert_eq!(cfg.seconds_until_work_end_at(&outside), None);
+    }
+
+    #[test]
+    fn end_of_day_skip_minutes_is_clamped_and_zero_kept_disabled() {
+        let mut cfg = AppConfig {
+            end_of_day_skip_minutes: 99,
+            ..AppConfig::default()
+        }
+        .sanitize();
+        assert_eq!(
+            cfg.end_of_day_skip_minutes,
+            AppConfig::END_OF_DAY_SKIP_MAX_MINUTES
+        );
+
+        cfg.end_of_day_skip_minutes = 0;
+        assert_eq!(cfg.sanitize().end_of_day_skip_minutes, 0);
+    }
+
+    #[test]
+    fn old_config_without_end_of_day_skip_minutes_uses_default() {
+        let cfg = serde_json::from_str::<AppConfig>(r#"{"intervalSecs":2700}"#)
+            .unwrap()
+            .sanitize();
+
+        assert_eq!(cfg.interval_secs, 2700);
+        assert_eq!(cfg.end_of_day_skip_minutes, 0);
     }
 }
 
