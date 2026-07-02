@@ -24,7 +24,7 @@ const uid = `kf-${Math.random().toString(36).slice(2, 8)}`;
           >
             <div class="md:sticky md:top-30 xl:w-2/3">
               {badge && <Badge>{badge}</Badge>}
-              <h1 class="mb-6 font-medium">{title}</h1>
+              <h2 class="mb-6 font-medium">{title}</h2>
               <div class="flex flex-col gap-y-3">
                 {features.map((feature: any, index: number) => (
                   <span
@@ -106,7 +106,7 @@ const uid = `kf-${Math.random().toString(36).slice(2, 8)}`;
                     </svg>
                     <img
                       src={feature.image}
-                      alt="Feature"
+                      alt={`${feature.title}界面截图`}
                       width={570}
                       height={360}
                       class="rounded-3xl object-cover relative z-1"

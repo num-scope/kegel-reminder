@@ -24,6 +24,8 @@ const Integration = ({ data }: { data: PageData }) => {
   // Use all items (duplicated to reduce gap)
   const normalizedList = Array.isArray(list) ? list : [];
   const displayList = [...normalizedList, ...normalizedList, ...normalizedList].slice(0, 25);
+  const getIntegrationName = (path: string) =>
+    path.split("/").pop()?.replace(/\.[^.]+$/, "") || "桌面应用";
 
   // Arc configuration
   const angleSpan = 360; // Degrees to span
@@ -122,7 +124,7 @@ const Integration = ({ data }: { data: PageData }) => {
                           >
                             <ImageFallback
                               src={item}
-                              alt={`Integration ${index + 1}`}
+                              alt={`${getIntegrationName(item)} 工作流应用图标`}
                               width={40}
                               height={40}
                               className={`w-8 h-8 md:w-10 md:h-10 object-contain`}

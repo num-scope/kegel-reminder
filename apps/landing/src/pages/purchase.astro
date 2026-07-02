@@ -1,8 +1,10 @@
 ---
 import PurchaseForm from "@/components/PurchaseForm";
+import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/partials/PageHeader.astro";
 
+const siteBaseUrl = config.site.base_url.replace(/\/+$/, "");
 const page_header = {
   badge: "Purchase",
   title: "购买授权",
@@ -18,9 +20,39 @@ const page_header = {
     link: "https://pd.qq.com/s/ckdyhy4vy?b=5",
   },
 };
+const pageTitle = "购买肛了么授权 - 久坐提醒桌面应用价格与激活";
+const pageDescription = "购买肛了么桌面久坐提醒应用授权，支持个人年度授权和长期授权，提交邮箱、机器码和付款记录后获取授权码";
+const purchaseStructuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: pageTitle,
+    url: `${siteBaseUrl}/purchase`,
+    description: pageDescription,
+    inLanguage: "zh-CN",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "首页",
+        item: `${siteBaseUrl}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "购买授权",
+        item: `${siteBaseUrl}/purchase`,
+      },
+    ],
+  },
+];
 ---
 
-<Base title="购买授权 - 肛了么" description="购买肛了么桌面提醒应用授权，提交邮箱、机器码和付款记录后获取授权码">
+<Base title={pageTitle} description={pageDescription} canonical="/purchase" structuredData={purchaseStructuredData}>
   <PageHeader page_header={page_header} />
   <PurchaseForm client:load />
 </Base>

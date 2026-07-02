@@ -17,14 +17,29 @@ export interface Props {
   image?: string;
   noindex?: boolean;
   canonical?: string;
+  structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const { title, meta_title, description, image, noindex, canonical } =
+const { title, meta_title, description, image, noindex, canonical, structuredData } =
   Astro.props;
+const siteBaseUrl = config.site.base_url.replace(/\/+$/, "");
+const normalizePath = (path: string) => (path.startsWith("/") ? path : `/${path}`);
+const absoluteUrl = (path: string) =>
+  path.startsWith("http") ? path : `${siteBaseUrl}${normalizePath(path)}`;
+const pagePath = Astro.url.pathname === "/" ? "/" : Astro.url.pathname.replace(/\/+$/, "");
+const canonicalUrl = canonical ? absoluteUrl(canonical) : `${siteBaseUrl}${pagePath}`;
+const pageTitle = plainify(meta_title ? meta_title : title ? title : config.site.title).trim();
+const pageDescription = plainify(description ? description : config.metadata.meta_description).trim();
+const pageImage = absoluteUrl(image ? image : config.metadata.meta_image);
+const jsonLdItems = structuredData
+  ? Array.isArray(structuredData)
+    ? structuredData
+    : [structuredData]
+  : [];
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <!-- Google Tag Manager -->
     {gtmEnabled && (
@@ -56,12 +71,10 @@ const { title, meta_title, description, image, noindex, canonical } =
     />
 
     <!-- title -->
-    <title>
-      {plainify(meta_title ? meta_title : title ? title : config.site.title)}
-    </title>
+    <title>{pageTitle}</title>
 
     <!-- canonical url -->
-    {canonical && <link rel="canonical" href={canonical} item-prop="url" />}
+    <link rel="canonical" href={canonicalUrl} />
 
     <!-- noindex robots -->
     {noindex && <meta name="robots" content="noindex,nofollow" />}
@@ -69,9 +82,7 @@ const { title, meta_title, description, image, noindex, canonical } =
     <!-- meta-description -->
     <meta
       name="description"
-      content={plainify(
-        description ? description : config.metadata.meta_description,
-      )}
+      content={pageDescription}
     />
 
     <!-- author -->
@@ -80,56 +91,44 @@ const { title, meta_title, description, image, noindex, canonical } =
     <!-- og-title -->
     <meta
       property="og:title"
-      content={plainify(
-        meta_title ? meta_title : title ? title : config.site.title,
-      )}
+      content={pageTitle}
     />
 
     <!-- og-description -->
     <meta
       property="og:description"
-      content={plainify(
-        description ? description : config.metadata.meta_description,
-      )}
+      content={pageDescription}
     />
     <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content={`${config.site.base_url}/${Astro.url.pathname.replace("/", "")}`}
-    />
+    <meta property="og:url" content={canonicalUrl} />
 
     <!-- twitter-title -->
     <meta
       name="twitter:title"
-      content={plainify(
-        meta_title ? meta_title : title ? title : config.site.title,
-      )}
+      content={pageTitle}
     />
 
     <!-- twitter-description -->
     <meta
       name="twitter:description"
-      content={plainify(
-        description ? description : config.metadata.meta_description,
-      )}
+      content={pageDescription}
     />
 
     <!-- og-image -->
     <meta
       property="og:image"
-      content={`${config.site.base_url}${
-        image ? image : config.metadata.meta_image
-      }`}
+      content={pageImage}
     />
 
     <!-- twitter-image -->
     <meta
       name="twitter:image"
-      content={`${config.site.base_url}${
-        image ? image : config.metadata.meta_image
-      }`}
+      content={pageImage}
     />
     <meta name="twitter:card" content="summary_large_image" />
+    {jsonLdItems.map((item) => (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(item)} />
+    ))}
     <ClientRouter />
   </head>
   <body>

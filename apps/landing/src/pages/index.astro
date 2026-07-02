@@ -12,6 +12,7 @@ import Pricing from "@/partials/Pricing";
 import Testimonials from "@/partials/Testimonials";
 import TrustedClients from "@/partials/TrustedClients";
 import WhyChooseUs from "@/partials/WhyChooseUs.astro";
+import config from "@/config/config.json";
 import { getListPage } from "@/lib/contentParser";
 
 const homepage = await getListPage("homepage/-index.md");
@@ -26,9 +27,61 @@ const faq = await getListPage("sections/faq.md");
 const callToAction = await getListPage("sections/call-to-action.md");
 const statistics = await getListPage("sections/statistics.md");
 const { banner } = homepage.frontmatter;
+const siteBaseUrl = config.site.base_url.replace(/\/+$/, "");
+const pageTitle = "肛了么 - 久坐提醒桌面应用，全屏倒计时提醒起身活动";
+const pageDescription =
+  "肛了么是一款 Windows、macOS、Linux 可用的久坐提醒桌面应用，通过全屏倒计时提醒你定时起身、喝水、拉伸或活动肩颈，支持工作时段、提醒文案和白名单配置";
+const faqStructuredData = faq.frontmatter.faq_list.map((item: any) => ({
+  "@type": "Question",
+  name: item.question,
+  acceptedAnswer: {
+    "@type": "Answer",
+    text: item.answer,
+  },
+}));
+const homeStructuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: config.site.title,
+    url: `${siteBaseUrl}/`,
+    inLanguage: "zh-CN",
+    description: pageDescription,
+    publisher: {
+      "@type": "Organization",
+      name: config.metadata.meta_author,
+      url: siteBaseUrl,
+      logo: `${siteBaseUrl}${config.site.logo}`,
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "肛了么",
+    alternateName: "Kegel Reminder",
+    applicationCategory: "UtilitiesApplication",
+    applicationSubCategory: "久坐提醒桌面应用",
+    operatingSystem: "Windows, macOS, Linux",
+    url: `${siteBaseUrl}/`,
+    image: `${siteBaseUrl}${config.metadata.meta_image}`,
+    description: pageDescription,
+    offers: pricing.frontmatter.pricing_plans.map((plan: any) => ({
+      "@type": "Offer",
+      name: plan.name,
+      price: String(plan.price.monthly.number),
+      priceCurrency: "CNY",
+      url: `${siteBaseUrl}${plan.button.link.startsWith("/") ? plan.button.link : `/${plan.button.link}`}`,
+    })),
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqStructuredData,
+  },
+];
 ---
 
-<Base>
+<Base title={pageTitle} description={pageDescription} canonical="/" structuredData={homeStructuredData}>
   <Hero data={banner} />
   <TrustedClients data={trusted_clients} client:visible />
   <KeyFeatures data={key_features} />
