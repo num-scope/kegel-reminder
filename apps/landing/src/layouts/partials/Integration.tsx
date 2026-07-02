@@ -25,7 +25,10 @@ const Integration = ({ data }: { data: PageData }) => {
   const normalizedList = Array.isArray(list) ? list : [];
   const displayList = [...normalizedList, ...normalizedList, ...normalizedList].slice(0, 25);
   const getIntegrationName = (path: string) =>
-    path.split("/").pop()?.replace(/\.[^.]+$/, "") || "桌面应用";
+    path
+      .split("/")
+      .pop()
+      ?.replace(/\.[^.]+$/, "") || "桌面应用";
 
   // Arc configuration
   const angleSpan = 360; // Degrees to span
