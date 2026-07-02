@@ -1,4 +1,4 @@
-use crate::config::ConfigStore;
+use crate::config::{AppConfig, ConfigStore};
 use crate::license::LicenseStore;
 use crate::overlay::OverlayManager;
 use crate::process;
@@ -32,6 +32,11 @@ pub enum Cmd {
 pub struct SchedulerHandle {
     tx: mpsc::UnboundedSender<Cmd>,
     state: Arc<Mutex<State>>,
+}
+
+pub struct SchedulerTiming {
+    pub next_fire_secs: u64,
+    pub waiting_for_working_window: bool,
 }
 
 struct State {
@@ -69,13 +74,25 @@ impl SchedulerHandle {
         if cfg_paused {
             return None;
         }
+        Some(self.timing().next_fire_secs)
+    }
+
+    pub fn refresh_working_window_state(&self, cfg: &AppConfig) {
+        sync_working_window_wait(&self.state, cfg);
+    }
+
+    pub fn timing(&self) -> SchedulerTiming {
         let g = self.state.lock();
         let now = Instant::now();
-        Some(if g.next_fire_at <= now {
+        let next_fire_secs = if g.next_fire_at <= now {
             0
         } else {
             (g.next_fire_at - now).as_secs()
-        })
+        };
+        SchedulerTiming {
+            next_fire_secs,
+            waiting_for_working_window: g.waiting_for_working_window,
+        }
     }
 }
 
@@ -324,6 +341,9 @@ fn schedule_next_fire(
 
 fn sync_working_window_wait(state: &Arc<Mutex<State>>, cfg: &crate::config::AppConfig) {
     let Some(wait) = cfg.seconds_until_working_window() else {
+        if state.lock().waiting_for_working_window {
+            schedule_next_fire(state, cfg, cfg.interval_secs);
+        }
         return;
     };
 
@@ -596,5 +616,21 @@ mod tests {
         ));
 
         assert!(state.lock().pre_notice_sent);
+    }
+
+    #[test]
+    fn sync_working_window_wait_recovers_when_window_is_available() {
+        let mut cfg = AppConfig::default();
+        cfg.interval_secs = 45 * 60;
+        let state = state_with_next_fire(Instant::now() + Duration::from_secs(12 * 60 * 60));
+
+        sync_working_window_wait(&state, &cfg);
+
+        let g = state.lock();
+        let remaining = g.next_fire_at.saturating_duration_since(Instant::now());
+        assert!(remaining <= Duration::from_secs(45 * 60));
+        assert!(remaining > Duration::from_secs(44 * 60));
+        assert!(!g.waiting_for_working_window);
+        assert!(g.paused_remaining.is_none());
     }
 }

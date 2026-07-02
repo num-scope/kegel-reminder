@@ -31,6 +31,13 @@ pub struct AppState {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct ReminderTiming {
+    status: &'static str,
+    next_fire_secs: Option<u64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct AppInfo {
     name: String,
     version: String,
@@ -163,8 +170,41 @@ fn set_paused(
 #[tauri::command]
 /// 返回下一次提醒倒计时，禁用态用 u64::MAX 作为前端哨兵值
 fn get_next_fire_secs(state: State<'_, AppState>) -> u64 {
-    let disabled = state.cfg.get().paused || !state.license.is_entitled();
+    let cfg = state.cfg.get();
+    let disabled = cfg.paused || !state.license.is_entitled();
+    if !disabled {
+        state.scheduler.refresh_working_window_state(&cfg);
+    }
     state.scheduler.next_fire_secs(disabled).unwrap_or(u64::MAX)
+}
+
+#[tauri::command]
+/// 返回下一次提醒的显式状态，避免前端用超长秒数猜测非提醒时段
+fn get_reminder_timing(state: State<'_, AppState>) -> ReminderTiming {
+    let cfg = state.cfg.get();
+    if !state.license.is_entitled() {
+        return ReminderTiming {
+            status: "disabled",
+            next_fire_secs: None,
+        };
+    }
+    if cfg.paused {
+        return ReminderTiming {
+            status: "paused",
+            next_fire_secs: None,
+        };
+    }
+
+    state.scheduler.refresh_working_window_state(&cfg);
+    let timing = state.scheduler.timing();
+    ReminderTiming {
+        status: if timing.waiting_for_working_window {
+            "waitingWorkingWindow"
+        } else {
+            "scheduled"
+        },
+        next_fire_secs: Some(timing.next_fire_secs),
+    }
 }
 
 #[tauri::command]
@@ -335,6 +375,7 @@ pub fn run() {
             preview_overlay,
             set_paused,
             get_next_fire_secs,
+            get_reminder_timing,
             get_license_status,
             activate_license,
             deactivate_license,

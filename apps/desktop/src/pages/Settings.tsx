@@ -10,7 +10,7 @@ import {
   setPaused,
   triggerNow,
   previewOverlay,
-  getNextFireSecs,
+  getReminderTiming,
   getLicenseStatus,
   getStats,
   resetStats,
@@ -23,6 +23,7 @@ import {
   loadImageDataUri,
 } from "@/lib/api";
 import type { AppInfo, RunningApp } from "@/lib/api";
+import type { ReminderTiming } from "@/lib/api";
 import {
   DEFAULT_CONFIG,
   INTERVAL_MIN_MIN,
@@ -117,6 +118,11 @@ const EMPTY_STATS: ReminderStats = {
   days: [],
 };
 
+const EMPTY_REMINDER_TIMING: ReminderTiming = {
+  status: "scheduled",
+  nextFireSecs: null,
+};
+
 const REMINDER_TEMPLATES = [
   {
     id: "kegel",
@@ -183,12 +189,6 @@ const SCREEN_IMAGE_FIT_OPTIONS = [
 type ScreensaverDraft = Pick<AppConfig, "textColor" | "background" | "screensaverImageFit"> & {
   customImage: string;
 };
-
-/** 过滤掉工作时段等待带来的超长倒计时，只展示真实提醒间隔范围内的时间 */
-function normalizeNextFire(seconds: number): number | null {
-  const maxVisibleSecs = INTERVAL_MAX_MIN * 60;
-  return seconds > maxVisibleSecs ? null : Math.max(0, seconds);
-}
 
 /** 日期和时间选择器共用的两位数补零 */
 function pad2(n: number): string {
@@ -457,7 +457,7 @@ export default function Settings() {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activating, setActivating] = useState(false);
-  const [nextFire, setNextFire] = useState<number | null>(null);
+  const [reminderTiming, setReminderTiming] = useState<ReminderTiming>(EMPTY_REMINDER_TIMING);
   const [skipText, setSkipText] = useState("");
   const [licenseKey, setLicenseKey] = useState("");
   const [licenseError, setLicenseError] = useState("");
@@ -491,6 +491,10 @@ export default function Settings() {
 
   const storeSavedConfig = useCallback((next: AppConfig) => {
     savedCfgRef.current = next;
+  }, []);
+
+  const refreshReminderTiming = useCallback(async () => {
+    setReminderTiming(await getReminderTiming());
   }, []);
 
   useEffect(() => {
@@ -560,7 +564,7 @@ export default function Settings() {
     let t: number | undefined;
     const tick = async () => {
       try {
-        setNextFire(normalizeNextFire(await getNextFireSecs()));
+        await refreshReminderTiming();
       } catch {
         /* noop */
       }
@@ -570,7 +574,7 @@ export default function Settings() {
     return () => {
       if (t) window.clearTimeout(t);
     };
-  }, []);
+  }, [refreshReminderTiming]);
 
   useEffect(() => {
     applyTheme(cfg.theme);
@@ -780,7 +784,7 @@ export default function Settings() {
       setCfg(fresh);
       storeSavedConfig(fresh);
       setSkipText(fresh.skipProcesses.join("\n"));
-      setNextFire(normalizeNextFire(await getNextFireSecs()));
+      await refreshReminderTiming();
     } finally {
       setSaving(false);
     }
@@ -790,6 +794,7 @@ export default function Settings() {
     const np = !cfg.paused;
     await setPaused(np);
     update("paused", np);
+    await refreshReminderTiming();
   };
 
   const trigger = async () => {
@@ -813,7 +818,7 @@ export default function Settings() {
       const next = await activateLicense(key);
       setLicense(next);
       setLicenseKey("");
-      setNextFire(normalizeNextFire(await getNextFireSecs()));
+      await refreshReminderTiming();
     } catch (err) {
       setLicenseError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -833,7 +838,7 @@ export default function Settings() {
     if (!confirmed) return;
     const next = await deactivateLicense();
     setLicense(next);
-    setNextFire(normalizeNextFire(await getNextFireSecs()));
+    await refreshReminderTiming();
   };
 
   const applyReminderTemplate = (templateId: string) => {
@@ -1011,6 +1016,29 @@ export default function Settings() {
     updateProgress.phase === "downloading" && updateProgress.total
       ? Math.min(1, Math.max(0, updateProgress.downloaded / updateProgress.total))
       : null;
+  const reminderDisabled = !isEntitled || reminderTiming.status === "disabled";
+  const reminderPaused = cfg.paused || reminderTiming.status === "paused";
+  const reminderWaitingWorkingWindow =
+    !reminderDisabled &&
+    !reminderPaused &&
+    (reminderTiming.status === "waitingWorkingWindow" ||
+      (cfg.workingHoursEnabled && !inWorkingReminderWindow));
+  const reminderTitle = reminderDisabled
+    ? "未授权"
+    : reminderPaused
+      ? "已暂停"
+      : reminderWaitingWorkingWindow
+        ? "非提醒时段"
+        : reminderTiming.nextFireSecs == null
+          ? "同步中"
+          : formatDuration(reminderTiming.nextFireSecs);
+  const reminderDesc = reminderDisabled
+    ? licenseStateText
+    : reminderPaused
+      ? "提醒已暂停"
+      : reminderWaitingWorkingWindow
+        ? "等待工作时段"
+        : "距下次提醒";
   if (!loaded) {
     return (
       <div className="flex h-screen items-center justify-center text-muted-foreground">
@@ -1023,26 +1051,8 @@ export default function Settings() {
     <div className="flex h-screen">
       <aside className="flex w-60 shrink-0 flex-col border-r bg-muted/30 p-3">
         <div className="px-2 py-4">
-          <div className="text-3xl font-bold tabular-nums">
-            {!isEntitled
-              ? "未授权"
-              : cfg.paused
-                ? "已暂停"
-                : cfg.workingHoursEnabled && !inWorkingReminderWindow
-                  ? "非提醒时段"
-                  : nextFire == null
-                    ? "—"
-                    : formatDuration(nextFire)}
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {!isEntitled
-              ? licenseStateText
-              : cfg.paused
-                ? "提醒已暂停"
-                : cfg.workingHoursEnabled && !inWorkingReminderWindow
-                  ? "等待工作时段"
-                  : "距下次提醒"}
-          </div>
+          <div className="text-3xl font-bold tabular-nums">{reminderTitle}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{reminderDesc}</div>
         </div>
         <nav className="mt-2 space-y-1">
           {NAV.map((item) => {

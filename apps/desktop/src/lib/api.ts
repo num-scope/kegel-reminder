@@ -58,6 +58,18 @@ export async function getNextFireSecs(): Promise<number> {
   return invoke<number>("get_next_fire_secs");
 }
 
+export type ReminderTimingStatus = "scheduled" | "waitingWorkingWindow" | "paused" | "disabled";
+
+export interface ReminderTiming {
+  status: ReminderTimingStatus;
+  nextFireSecs: number | null;
+}
+
+/** 获取下一次提醒状态，区分非提醒时段、暂停、未授权和正常倒计时 */
+export async function getReminderTiming(): Promise<ReminderTiming> {
+  return invoke<ReminderTiming>("get_reminder_timing");
+}
+
 /** 读取本机授权状态，包含试用期、机器码和已激活授权 */
 export async function getLicenseStatus(): Promise<LicenseStatus> {
   return invoke<LicenseStatus>("get_license_status");
