@@ -6,6 +6,22 @@
 
 支持 Windows / macOS / Linux，桌面端基于 Tauri 2 + React + TypeScript
 
+## 开源与官方发行版
+
+本项目源码按 Apache-2.0 协议开源，任何人都可以查看、修改、构建和自部署
+
+官方发行版仍然保留授权校验、自动更新和官方下载渠道，用于兼容既有测试终身授权用户，并保证官方构建可以持续更新
+
+源码中包含官方授权公钥和官方自动更新配置。这些硬编码配置会继续保留，以保证既有用户的授权码和升级链路不受影响。自行构建或 fork 的版本可以按需替换授权公钥、更新地址、品牌链接和发行渠道
+
+请不要将自行修改的版本冒充为官方发行版。更多说明见：
+
+- `TRADEMARKS.md`：官方品牌、图标、域名和发行渠道边界
+- `PRIVACY.md`：本地数据、授权信息和自动更新请求说明
+- `SECURITY.md`：安全报告范围和授权绕过边界
+- `docs/forking.md`：fork 和自构建需要替换的配置
+- `docs/release.md`：官方发布流程和兼容锚点
+
 ## 功能
 
 - 提醒间隔：30 分钟 – 2 小时
@@ -36,6 +52,7 @@ packages/
 src-tauri/          Tauri 桌面端后端
 functions/          Cloudflare Pages Functions
 scripts/            构建、检查、版本和发布辅助脚本
+docs/               fork、发布和开源检查文档
 ```
 
 ## 开发环境
@@ -109,7 +126,7 @@ pnpm tauri:build
 
 ## 授权后台
 
-授权后台由前端和 Go API 两部分组成，需要分别启动：
+授权后台是发行管理工具，可用于官方发行版或 fork 维护者签发离线授权。它由前端和 Go API 两部分组成，需要分别启动：
 
 ```bash
 pnpm admin:server:dev
@@ -145,7 +162,7 @@ pnpm admin:web:dev
 
 ## 落地页
 
-落地页位于 `apps/landing`，基于 Astro，参考 `sitepins/powerai-astro` 的页面组织方式，用于产品介绍、下载入口、购买说明和授权支持入口
+落地页位于 `apps/landing`，基于 Astro，参考 `sitepins/powerai-astro` 的页面组织方式，用于产品介绍、下载入口、官方发行版说明和支持入口
 
 ```bash
 pnpm landing:dev
@@ -158,9 +175,11 @@ Cloudflare Pages Function 需要配置：
 
 - `RELEASE_MANIFEST_URL`：R2 上 `latest.json` 的访问地址
 
-落地页购买和支持入口使用代码中的 QQ 频道链接；如需更换，修改 `apps/landing/src/main.tsx` 中的 `qqUrl` 常量
+落地页支持入口使用代码中的 QQ 频道链接；如需更换，修改 `apps/landing/src/main.tsx` 中的 `qqUrl` 常量
 
 ## 版本与发布
+
+官方发布流程和兼容注意事项见 `docs/release.md`
 
 项目版本号由脚本同步到：
 
@@ -231,4 +250,4 @@ xattr -cr "/Applications/Kegel Reminder.app"
 
 ## 许可
 
-MIT
+Apache-2.0

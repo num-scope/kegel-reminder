@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全问题报告
+    url: https://github.com/wu-clan/kegel-reminder/security/policy
+    about: 涉及漏洞、密钥、用户数据或可利用细节时，请先阅读 SECURITY.md

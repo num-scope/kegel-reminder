@@ -1,0 +1,86 @@
+name: Bug report
+description: 报告官方发行版或源码中的可复现问题
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题。如果你使用的是自行修改的 fork，请说明修改内容、构建方式和更新源
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 简要说明你遇到的问题
+      placeholder: 发生了什么
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 应用版本或 commit SHA
+      placeholder: v0.1.11
+    validations:
+      required: true
+  - type: dropdown
+    id: build-source
+    attributes:
+      label: 构建来源
+      options:
+        - 官方发行版
+        - 本仓库源码自构建
+        - 修改过的 fork
+        - 其他来源
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows
+        - macOS Intel
+        - macOS Apple Silicon
+        - Linux X11
+        - Linux Wayland
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请提供尽量稳定的复现步骤
+      placeholder: |
+        1. 打开设置
+        2. 修改提醒间隔
+        3. 点击保存
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      placeholder: 你期望应用如何表现
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      placeholder: 实际发生了什么，是否有报错或日志
+    validations:
+      required: true
+  - type: textarea
+    id: fork-details
+    attributes:
+      label: Fork 或自构建信息
+      description: 如果不是官方发行版，请说明改过哪些配置，例如授权公钥、updater、identifier、品牌链接等
+      placeholder: 未修改源码，或说明修改点
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 截图、日志、系统权限、窗口管理器、杀毒软件提示等
