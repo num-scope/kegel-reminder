@@ -1,14 +1,16 @@
 ---
-import PurchaseForm from "@/components/PurchaseForm";
 import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
 import PageHeader from "@/partials/PageHeader.astro";
 
 const siteBaseUrl = config.site.base_url.replace(/\/+$/, "");
+const sponsorUrl = "https://wu-clan.github.io/sponsor/";
+const githubUrl = "https://github.com/wu-clan/kegel-reminder";
+const qqUrl = "https://pd.qq.com/s/ckdyhy4vy?b=5";
 const page_header = {
-  badge: "Purchase",
-  title: "购买授权",
-  subtitle: "提交邮箱、机器码和付款记录，核对完成后发送授权码。",
+  badge: "License",
+  title: "购买官方发行版授权",
+  subtitle: "源码已开源；官方发行版继续保留年度与终身授权，用于支持官方构建、自动更新和既有授权兼容。",
   button_dark: {
     enable: true,
     label: "返回价格与下载",
@@ -17,11 +19,11 @@ const page_header = {
   button_primary: {
     enable: true,
     label: "加入 QQ 频道",
-    link: "https://pd.qq.com/s/ckdyhy4vy?b=5",
+    link: qqUrl,
   },
 };
-const pageTitle = "购买肛了么授权 - 久坐提醒桌面应用价格与激活";
-const pageDescription = "购买肛了么桌面久坐提醒应用授权，支持个人年度授权和长期授权，提交邮箱、机器码和付款记录后获取授权码";
+const pageTitle = "购买肛了么官方发行版授权 - 开源久坐提醒桌面应用";
+const pageDescription = "肛了么源码已开源，官方发行版继续提供 ¥9.9 年度授权和 ¥29.9 终身授权。已有测试终身授权继续兼容，也可以通过赞助支持项目维护";
 const purchaseStructuredData = [
   {
     "@context": "https://schema.org",
@@ -44,15 +46,77 @@ const purchaseStructuredData = [
       {
         "@type": "ListItem",
         position: 2,
-        name: "购买授权",
+        name: "购买官方发行版授权",
         item: `${siteBaseUrl}/purchase`,
       },
     ],
+  },
+];
+
+const plans = [
+  {
+    title: "官方年度授权",
+    price: "¥9.9 / 年",
+    body: "适合先使用官方发行版一年。授权绑定单台设备，激活后授权校验和日常提醒均可离线完成。",
+    features: ["单设备授权 1 年", "官方发行版自动更新", "适合先长期体验"],
+  },
+  {
+    title: "官方终身授权",
+    price: "¥29.9",
+    body: "适合同一台常用电脑长期使用。一次购买长期有效，仍然使用官方发行版和官方更新链路。",
+    features: ["单设备长期授权", "官方发行版自动更新", "激活后离线可用"],
+  },
+];
+
+const supportCards = [
+  {
+    title: "源码自构建",
+    body: "源码按 Apache-2.0 开放，可以查看、修改、自构建，也可以自行替换授权公钥、更新地址和品牌入口。",
+    link: githubUrl,
+    label: "查看 GitHub 仓库",
+  },
+  {
+    title: "赞助项目",
+    body: "赞助是自愿支持维护，不等同于购买授权。它不会改变开源许可，也不会自动生成官方授权码。",
+    link: sponsorUrl,
+    label: "前往赞助",
   },
 ];
 ---
 
 <Base title={pageTitle} description={pageDescription} canonical="/purchase" structuredData={purchaseStructuredData}>
   <PageHeader page_header={page_header} />
-  <PurchaseForm client:load />
+
+  <section class="section pt-0">
+    <div class="container">
+      <div class="grid gap-6 lg:grid-cols-2">
+        {plans.map((plan) => (
+          <article class="rounded-3xl border border-border bg-body/70 p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <h2 class="text-h4 font-medium text-text">{plan.title}</h2>
+              <div class="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-text-dark">{plan.price}</div>
+            </div>
+            <p class="mt-5 text-gray">{plan.body}</p>
+            <ul class="mt-6 flex flex-col gap-3 text-text">
+              {plan.features.map((feature) => <li>• {feature}</li>)}
+            </ul>
+            <a href={qqUrl} target="_blank" rel="noreferrer" class="btn btn-primary mt-8 inline-flex">通过 QQ 频道购买</a>
+          </article>
+        ))}
+      </div>
+
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        {supportCards.map((card) => (
+          <article class="rounded-3xl border border-border bg-body/70 p-8">
+            <h2 class="text-h4 font-medium text-text">{card.title}</h2>
+            <p class="mt-4 text-gray">{card.body}</p>
+            <a href={card.link} class="btn btn-dark mt-8 inline-flex" target="_blank" rel="noreferrer">
+              {card.label}
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
 </Base>

@@ -12,12 +12,12 @@ feature_list:
   - title: 场景安静
     icon: "/images/icons/marketing-focus.svg"
     content: 白名单命中时自动跳过本次提醒，会议、演示和剪辑时不乱打断。
-  - title: 长期使用
+  - title: 源码开放
     icon: "/images/icons/scaling.svg"
-    content: 授权价格保持克制，适合同一台常用电脑长期使用。
+    content: 源码按 Apache-2.0 开放，想自构建、改公钥或换更新源都可以自己维护。
   - title: 离线可靠
     icon: "/images/icons/competitive-edge.svg"
-    content: 激活后核心提醒和授权校验都在本机完成，不依赖后台常在线。
+    content: 官方版激活后核心提醒和授权校验都在本机完成，不依赖后台常在线。
   - title: 跨平台覆盖
     icon: "/images/icons/worldwide-impact.svg"
     content: Windows、macOS、Linux 都能用，覆盖大多数桌面办公环境。

@@ -41,8 +41,8 @@
       "url": "/purchase"
     },
     {
-      "name": "常见问题",
-      "url": "/#faq"
+      "name": "赞助项目",
+      "url": "https://wu-clan.github.io/sponsor/"
     },
     {
       "name": "QQ 频道",
@@ -51,8 +51,8 @@
   ],
   "footer_legal": [
     {
-      "name": "GitHub",
-      "url": "https://github.com/wu-clan"
+      "name": "GitHub 仓库",
+      "url": "https://github.com/wu-clan/kegel-reminder"
     }
   ]
 }

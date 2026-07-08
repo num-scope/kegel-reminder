@@ -4,7 +4,7 @@ banner:
     让每一次
     <br/>
     <mark>「久坐」都有结束点</mark>
-  content: "肛了么是一款 Windows、macOS、Linux 可用的久坐提醒桌面应用。它用明确的全屏倒计时提醒你定时起身、喝水、拉伸或活动肩颈，提醒文字、工作时段、倒计时和白名单都可以按你的桌面节奏配置"
+  content: "肛了么是一款 Windows、macOS、Linux 可用的开源久坐提醒桌面应用。官方发行版继续保留授权和自动更新，以兼容既有测试终身授权用户；源码可以自由查看、修改和自构建"
   badge:
     enable: false
     label: Windows / macOS / Linux
@@ -15,10 +15,10 @@ banner:
   image: "/images/kegel/desktop-overlay-real.png"
   button_dark:
     enable: true
-    label: "查看价格"
-    link: "#pricing"
+    label: "查看源码"
+    link: "https://github.com/wu-clan/kegel-reminder"
   button_primary:
     enable: true
-    label: "免费下载试用"
+    label: "下载官方版"
     link: "#download"
 ---

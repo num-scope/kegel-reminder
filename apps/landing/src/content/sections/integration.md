@@ -16,6 +16,6 @@ list:
   - "/images/integrations/Framer.svg"
 button:
   enable: true
-  label: 下载试用
-  link: "#download"
+  label: 查看源码
+  link: "https://github.com/wu-clan/kegel-reminder"
 ---

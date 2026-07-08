@@ -21,9 +21,9 @@ export const legacyDownloadBaseUrl = "https://pub-7bfc012d55b349fba6968555e34d58
 export const releaseManifestUrl = "/api/latest";
 export const qqUrl = "https://pd.qq.com/s/ckdyhy4vy?b=5";
 export const contactUrl = qqUrl;
+export const sponsorUrl = "https://wu-clan.github.io/sponsor/";
+export const githubRepoUrl = "https://github.com/wu-clan/kegel-reminder";
 export const qqChannelQrUrl = "/images/kegel/qq_channel.jpg";
-export const weixinPayUrl = "/images/kegel/pay/weixin.jpg";
-export const alipayPayUrl = "/images/kegel/pay/zfb.jpg";
 
 export const platformNames: Record<Platform, string> = {
   windows: "Windows",
@@ -31,36 +31,10 @@ export const platformNames: Record<Platform, string> = {
   linux: "Linux",
 };
 
-export const purchasePlans = [
-  {
-    id: "annual",
-    name: "个人年度授权",
-    price: "9.9",
-    originalPrice: undefined,
-    desc: "适合先长期使用一年",
-  },
-  {
-    id: "lifetime",
-    name: "长期授权",
-    price: "19.9",
-    originalPrice: "29.9",
-    desc: "适合同一台电脑长期使用",
-  },
-] as const;
-
-export const emptyPurchaseForm = {
-  plan: "lifetime",
-  email: "",
-  contact: "",
-  machineCode: "",
-  paymentMethod: "",
-  paymentNo: "",
-  note: "",
-};
-
-export const paymentOptions = [
-  { id: "微信", label: "微信", image: weixinPayUrl, hint: "微信扫一扫" },
-  { id: "支付宝", label: "支付宝", image: alipayPayUrl, hint: "支付宝扫一扫" },
+export const officialReleaseNotes = [
+  "源码按 Apache-2.0 开放，可自行修改和自构建",
+  "官方发行版继续保留授权和自动更新，以兼容既有授权用户",
+  "赞助不是购买授权，只用于支持项目维护",
 ] as const;
 
 export function normalizeReleaseManifest(manifest: ReleaseManifest): ReleaseManifest {
