@@ -45,7 +45,7 @@
 ```text
 apps/
   desktop/          桌面应用前端
-  landing/          Astro 产品落地页
+  landing/          Vite + React 产品落地页
   license-admin/    授权后台前端
 packages/
   license-admin-server/  授权后台 Go API 服务
@@ -162,7 +162,7 @@ pnpm admin:web:dev
 
 ## 落地页
 
-落地页位于 `apps/landing`，基于 Astro，参考 `sitepins/powerai-astro` 的页面组织方式，用于产品介绍、下载入口、官方发行版说明和支持入口
+落地页位于 `apps/landing`，基于 Vite + React，视觉体系参考 Pix landing，用于产品介绍、下载入口、价格与授权、官方发行版说明和支持入口
 
 ```bash
 pnpm landing:dev
@@ -175,7 +175,7 @@ Cloudflare Pages Function 需要配置：
 
 - `RELEASE_MANIFEST_URL`：R2 上 `latest.json` 的访问地址
 
-落地页支持入口使用代码中的 QQ 频道链接；如需更换，修改 `apps/landing/src/main.tsx` 中的 `qqUrl` 常量
+落地页支持入口使用代码中的 QQ 频道链接；如需更换，修改 `apps/landing/src/lib/site.ts` 中的常量
 
 ## 版本与发布
 
