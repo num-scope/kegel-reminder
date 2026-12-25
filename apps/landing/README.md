@@ -1,55 +1,33 @@
 # 肛了么落地页
 
-这里是肛了么的产品落地页，基于 Astro 构建，用于展示产品介绍、下载入口、官方发行版说明和支持入口
+基于 Vite + React + Tailwind 4 的产品落地页，视觉体系参考 Pix landing（深色氛围、玻璃导航、mist 背景、reveal 动效）。
 
-落地页代码参考并改造自 Sitepins 的 PowerAI Astro 模板。模板原始许可见 `apps/landing/LICENSE`
-
-## 开发
-
-在仓库根目录运行：
+## 命令
 
 ```bash
-pnpm landing:dev
+# 仓库根目录
+pnpm landing:dev     # http://127.0.0.1:17879
+pnpm landing:build   # 输出到 dist-landing/
 ```
 
-默认开发服务地址由根目录脚本和环境配置控制
-
-## 构建
-
-在仓库根目录运行：
+或在本目录：
 
 ```bash
-pnpm landing:build
+pnpm dev
+pnpm build
+pnpm preview
 ```
 
-构建产物输出到仓库根目录 `dist-landing/`
+## 页面
+
+| 路径 | 说明 |
+| --- | --- |
+| `/` | 首页：介绍、功能、下载、FAQ |
 
 ## 下载清单
 
-生产环境默认请求同源接口 `/api/latest` 获取最新下载清单。部署到 Cloudflare Pages 时，需要同时部署仓库根目录的 Cloudflare Pages Function：
+生产环境请求同源 `/api/latest`（仓库根目录 `functions/api/latest.js` Cloudflare Pages Function）。本地开发若无该接口，会回退到线上 `https://kegel-reminder.wu-clan.cc/api/latest`。
 
-```text
-functions/api/latest.js
-```
+## 构建产物
 
-部署环境需要配置：
-
-```text
-RELEASE_MANIFEST_URL
-```
-
-该变量应指向官方或自建发布源上的下载清单。fork 或自部署版本不应复用官方发布源，除非明确希望跟随官方发行版
-
-## 支持入口
-
-页面中的支持入口使用代码中的 QQ 频道链接。如果 fork 或自部署，请替换为自己的支持渠道
-
-相关配置主要位于：
-
-```text
-apps/landing/src/main.tsx
-```
-
-## 许可说明
-
-仓库根目录代码按 Apache-2.0 开源。落地页模板来源文件保留其原始 MIT 许可声明，见 `apps/landing/LICENSE`
+`vite.config.ts` 的 `outDir` 指向仓库根目录 `dist-landing/`。

@@ -1884,7 +1884,7 @@ export default function Settings() {
                     },
                     {
                       label: "QQ 频道",
-                      desc: "购买授权、获取支持和反馈问题",
+                      desc: "获取支持、反馈问题和交流讨论",
                       url: QQ_CHANNEL_URL,
                       icon: MessageCircle,
                     },

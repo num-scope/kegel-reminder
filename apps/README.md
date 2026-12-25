@@ -22,7 +22,7 @@ Tauri 主应用前端，负责设置页、授权页、提醒覆盖页、屏保�
 
 ## landing
 
-产品落地页，负责产品介绍、下载入口、购买说明和授权支持入口
+产品落地页，负责产品介绍、下载入口和支持入口
 
 - 开发：`pnpm landing:dev`
 - 构建：`pnpm landing:build`
@@ -32,7 +32,7 @@ Tauri 主应用前端，负责设置页、授权页、提醒覆盖页、屏保�
 
 生产环境默认读取同源 `/api/latest`，由 Cloudflare Pages Function 返回最新下载清单。部署时需要同时部署仓库根目录的 `functions/api/latest.js`
 
-购买和支持入口使用 `apps/landing/src/main.tsx` 中的 `qqUrl` 常量
+支持入口使用 `apps/landing/src/lib/site.ts` 中的常量
 
 ## license-admin
 
